@@ -189,26 +189,47 @@ struct IslandCompletion: Equatable {
     }
 }
 
+extension AssistantReport {
+    func islandQuota(at now: Date) -> UsageLimit? {
+        guard !stale(at: now), let primary, primary.reset.map({ $0 > now }) ?? true else { return nil }
+        return primary
+    }
+}
+
 struct IslandTaskStrip: View {
     let task: IslandTaskLine
     let layout: IslandGeometry
+    let quota: UsageLimit?
     let index: Int
     let count: Int
     let open: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     private var accent: Color { task.outcome?.tint ?? task.agent.accent }
     private var status: String { task.outcome?.label ?? tr("Çalışıyor", "Working", "En curso") }
+    private var quotaHelp: String {
+        guard let quota else { return IslandPage.tasks.title }
+        let label = tr("Kalan kota", "Quota left", "Cuota restante")
+        let info = "\(quota.group) · \(quota.period) · \(label) \(quota.percent)"
+        guard let reset = quota.reset else { return info }
+        let time = reset.formatted(date: .omitted, time: .shortened)
+        return info + " · " + tr("Yenilenme", "Resets", "Renovación") + " " + time
+    }
 
     var body: some View {
         Button(action: open) {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
                     HStack(spacing: 4) {
-                        Image(systemName: task.agent.symbol)
+                        if quota == nil || task.agent == .codex { Image(systemName: task.agent.symbol) }
                         Text(task.agent.title)
-                        if count > 1 && task.outcome == nil {
-                            Text("\(index + 1)/\(count)").font(.caption2.monospacedDigit())
-                                .foregroundStyle(.white.opacity(0.75))
+                        if let quota {
+                            let tint: Color = quota.remaining < 15 ? .orange : .mint
+                            Text(quota.percent)
+                                .font(.system(size: 11, weight: .bold).monospacedDigit())
+                                .foregroundStyle(tint)
+                                .padding(.horizontal, 5).padding(.vertical, 2)
+                                .background(tint.opacity(0.15), in: Capsule())
+                                .accessibilityLabel(quotaHelp)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -216,8 +237,14 @@ struct IslandTaskStrip: View {
                     HStack(spacing: 4) {
                         if let result = task.outcome {
                             Image(systemName: result.symbol)
+                        } else {
+                            TaskSpinner(color: accent)
                         }
                         Text(status)
+                        if count > 1 && task.outcome == nil {
+                            Text("\(index + 1)/\(count)").font(.caption2.monospacedDigit())
+                                .foregroundStyle(.white.opacity(0.75))
+                        }
                     }.frame(maxWidth: .infinity)
                 }
                 .font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.78)
@@ -236,9 +263,34 @@ struct IslandTaskStrip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(quotaHelp)
         .animation(reduced ? nil : .easeInOut(duration: 0.28), value: task)
         .accessibilityElement(children: .combine)
         .accessibilityHint(IslandPage.tasks.title)
+    }
+}
+
+private struct TaskSpinner: View {
+    let color: Color
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduced)) { tick in
+            let phase = tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)
+            ZStack {
+                Circle().stroke(color.opacity(0.24), lineWidth: 2)
+                Circle().trim(from: 0, to: 0.74)
+                    .stroke(
+                        AngularGradient(
+                            colors: [color.opacity(0.3), color, .white], center: .center,
+                            startAngle: .zero, endAngle: .degrees(266)),
+                        style: StrokeStyle(lineWidth: 2, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(reduced ? 0 : phase * 360))
+            }
+        }
+        .frame(width: 12, height: 12).padding(2)
+        .accessibilityHidden(true)
     }
 }
 

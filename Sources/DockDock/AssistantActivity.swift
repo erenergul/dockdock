@@ -459,7 +459,11 @@ extension Store {
 #if DEBUG
     extension AssistantMonitor {
         func demoTask() {
-            reports = [.codex: AssistantReport(tasks: ["Takvim görünümünü düzenle"], activeIDs: ["demo"])]
+            let now = Date()
+            let limit = UsageLimit(group: "Codex", minutes: 300, fraction: 0.76,
+                reset: now.addingTimeInterval(7200), now: now)
+            reports = [.codex: AssistantReport(tasks: ["Takvim görünümünü düzenle"],
+                limits: [limit].compactMap { $0 }, sampled: now, activeIDs: ["demo"])]
         }
         func demoFinish(_ outcome: AgentOutcome) {
             guard var report = reports[.codex] else { return }

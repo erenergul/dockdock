@@ -142,6 +142,7 @@ struct IslandSurface: View {
                         if let task {
                             IslandTaskStrip(
                                 task: task, layout: layout,
+                                quota: monitor.reports[task.agent]?.islandQuota(at: .now),
                                 index: state.taskIndex < count ? state.taskIndex : 0,
                                 count: count, open: { state.open?(.tasks) }
                             )

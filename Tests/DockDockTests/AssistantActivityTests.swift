@@ -101,4 +101,19 @@ final class AssistantActivityTests: XCTestCase {
         XCTAssertTrue(AssistantActivity.gravityLimits(Data("{}".utf8), now: now).isEmpty)
         XCTAssertNil(AssistantReport().primary)
     }
+
+    func testIslandQuotaShowsOnlyCurrentFiveHourRemaining() throws {
+        let reset = now.addingTimeInterval(300)
+        let weekly = try XCTUnwrap(UsageLimit(group: "Codex", minutes: 10080,
+            fraction: 0.9, reset: nil, now: now))
+        let short = try XCTUnwrap(UsageLimit(group: "Codex", minutes: 300,
+            fraction: 0.76, reset: reset, now: now))
+        var report = AssistantReport(limits: [weekly], sampled: now)
+        XCTAssertNil(report.islandQuota(at: now))
+        report.limits.append(short)
+        XCTAssertEqual(report.islandQuota(at: now)?.remaining, 76)
+        XCTAssertNil(report.islandQuota(at: reset))
+        report.sampled = now.addingTimeInterval(-901)
+        XCTAssertNil(report.islandQuota(at: now))
+    }
 }

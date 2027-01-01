@@ -1076,6 +1076,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 try await save(window, "island-live-task")
                 try await save(window, "island-live-motion")
                 guard island.testMode == .live(.tasks) else { throw PreviewFailure.render }
+                try await click(window.frame.width - 82, band / 2)
+                guard island.testPage == .tasks, island.testMode == .open else {
+                    throw PreviewFailure.render
+                }
+                island.collapse(immediate: true)
+                print("Loading indicator opens task details")
                 store.media.title = "Gece Yolculuğu"
                 store.media.artist = "Deniz Atlas"
                 store.media.position = 72
