@@ -122,9 +122,8 @@ private struct AssistantSummary: View {
         let text =
             tasks?.first
             ?? (tasks != nil
-                ? (report?.lastEnd == nil
-                    ? tr("Aktif görev yok", "No active tasks", "Sin tareas activas")
-                    : tr("✓ Görev sona erdi", "✓ Task ended", "✓ Tarea finalizada"))
+                ? (report?.lastFinish?.outcome.label
+                    ?? tr("Aktif görev yok", "No active tasks", "Sin tareas activas"))
                 : !running
                     ? tr("Kapalı", "Not running", "Sin ejecutar")
                     : report == nil
@@ -238,14 +237,12 @@ private struct AssistantReadout: View {
                 )
                 .font(.callout).opacity(0.72)
             }
-            if let ended = report?.lastEnd {
+            if let ended = report?.lastEnd, let finish = report?.lastFinish {
                 HStack {
-                    Label(
-                        tr("Görev sona erdi", "Task ended", "Tarea finalizada"),
-                        systemImage: "checkmark.circle.fill")
+                    Label(finish.summary(hidden: false), systemImage: finish.outcome.symbol).lineLimit(1)
                     Spacer()
                     Text(ended, style: .time)
-                }.foregroundStyle(.mint).font(.caption)
+                }.foregroundStyle(finish.outcome.tint).font(.caption)
             }
             Divider()
             if report?.stale(at: .now) == true {

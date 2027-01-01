@@ -198,8 +198,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self else { return }
                 self.ticks += 1
                 self.island?.tick()
-                if !preview && self.ticks.isMultiple(of: 4) {
+                if !preview && self.ticks.isMultiple(of: 2) {
                     self.updateTools()
+                }
+                if !preview && self.ticks.isMultiple(of: 4) {
                     if self.displayedSpaces.contains(where: { $0.widgets.contains(.audio) }) {
                         self.store.audio.refresh()
                     }
@@ -1068,9 +1070,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard island.testMode == .open else { throw PreviewFailure.render }
                 island.collapse(immediate: true)
                 print("Centre, right wing, handle and rapid reopen verified")
+                store.assistantMonitor.demoTask()
                 store.config.islandLive = true
                 island.tick()
                 try await save(window, "island-live-task")
+                try await save(window, "island-live-motion")
                 guard island.testMode == .live(.tasks) else { throw PreviewFailure.render }
                 store.media.title = "Gece Yolculuğu"
                 store.media.artist = "Deniz Atlas"
@@ -1100,10 +1104,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 store.media.playing = false
                 island.tick()
                 try await Task.sleep(for: .milliseconds(470))
-                guard island.testMode == .live(.tasks), window.frame.height == band + 63 else {
+                guard island.testMode == .live(.tasks), window.frame.height == band + IslandRows.taskHeight else {
                     throw PreviewFailure.render
                 }
+                for outcome in [AgentOutcome.failed, .cancelled] {
+                    store.assistantMonitor.demoFinish(outcome)
+                    island.tick()
+                    try await save(window, "island-" + outcome.rawValue)
+                    guard island.testCompletion?.finish.outcome == outcome else { throw PreviewFailure.render }
+                    store.assistantMonitor.demoTask()
+                }
+                store.assistantMonitor.demoFinish(.finished)
+                island.tick()
+                try await save(window, "island-finished")
+                guard island.testCompletion?.finish.outcome == .finished, island.testMode == .live(.tasks) else {
+                    throw PreviewFailure.render
+                }
+                store.config.islandPrivate = true
+                try await save(window, "island-finished-private")
+                store.config.islandPrivate = false
                 store.assistantMonitor.clearDemo()
+                island.tick()
+                guard island.testMode == .live(.tasks) else { throw PreviewFailure.render }
+                try await Task.sleep(for: .seconds(6))
+                island.tick()
+                guard island.testCompletion == nil, island.testMode == .compact else {
+                    throw PreviewFailure.render
+                }
+                print("Task completion, retention and expiry verified")
                 store.media.playing = true
                 island.tick()
                 try await save(window, "island-live-music")

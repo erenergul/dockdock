@@ -2,6 +2,15 @@ import SwiftUI
 
 enum IslandRows: Equatable {
     case tasks, music, both
+
+    static let taskHeight: CGFloat = 42
+    var height: CGFloat {
+        switch self {
+        case .tasks: Self.taskHeight
+        case .both: Self.taskHeight + 60
+        case .music: 63
+        }
+    }
     static func mode(camera: Bool, enabled: Bool, tasks: Int, playing: Bool) -> IslandMode {
         guard camera, enabled else { return .compact }
         if tasks > 0 { return .live(playing ? .both : .tasks) }
@@ -32,6 +41,7 @@ struct IslandTaskRotation {
 struct IslandTaskLine: Equatable {
     let agent: Widget
     let title: String?
+    var outcome: AgentOutcome?
     static func selected(_ reports: [Widget: AssistantReport], index: Int, hideTitles: Bool) -> Self? {
         var offset = max(0, index)
         for agent in IslandPage.agents {
@@ -66,63 +76,40 @@ private struct GlanceGlass: ViewModifier {
     }
 }
 
-struct IslandGlance: View {
-    let rows: IslandRows
-    let task: IslandTaskLine?
-    let count: Int
-    let index: Int
+struct IslandMusicGlance: View {
     @ObservedObject var media: MusicSession
     let open: (IslandPage) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var hovered: IslandPage?
 
     var body: some View {
-        VStack(spacing: 5) {
-            if rows != .music, let task {
-                row(.tasks, tint: task.agent.accent) {
-                    icon(task.agent.symbol, color: task.agent.accent)
-                    text(
-                        task.title ?? tr("Görev adı gizli", "Task hidden", "Tarea oculta"),
-                        detail: task.agent.title, color: task.agent.accent)
-                    if count > 1 {
-                        Text("\(index + 1)/\(count)").monospacedDigit().font(.caption.bold())
-                            .foregroundStyle(.white.opacity(0.72))
+        row(.music, tint: IslandPage.music.tint) {
+            ZStack {
+                icon("music.note", color: IslandPage.music.tint)
+                if media.duration > 0 {
+                    TimelineView(.periodic(from: .now, by: 1)) { tick in
+                        let elapsed =
+                            media.position + max(0, tick.date.timeIntervalSince(media.sampleTime))
+                        Circle().trim(from: 0, to: min(1, max(0, elapsed / media.duration)))
+                            .stroke(
+                                IslandPage.music.tint,
+                                style: StrokeStyle(lineWidth: 2, lineCap: .round)
+                            )
+                            .rotationEffect(.degrees(-90))
+                            .frame(width: 34, height: 34)
                     }
-                    Circle().fill(.mint).frame(width: 7, height: 7)
-                        .shadow(color: .mint.opacity(0.8), radius: 4)
                 }
             }
-            if rows != .tasks, media.playing {
-                row(.music, tint: IslandPage.music.tint) {
-                    ZStack {
-                        icon("music.note", color: IslandPage.music.tint)
-                        if media.duration > 0 {
-                            TimelineView(.periodic(from: .now, by: 1)) { tick in
-                                let elapsed =
-                                    media.position + max(0, tick.date.timeIntervalSince(media.sampleTime))
-                                Circle().trim(from: 0, to: min(1, max(0, elapsed / media.duration)))
-                                    .stroke(
-                                        IslandPage.music.tint,
-                                        style: StrokeStyle(lineWidth: 2, lineCap: .round)
-                                    )
-                                    .rotationEffect(.degrees(-90))
-                                    .frame(width: 34, height: 34)
-                            }
-                        }
-                    }
-                    text(
-                        media.title,
-                        detail: media.artist.isEmpty
-                            ? media.player?.rawValue ?? IslandPage.music.title : media.artist,
-                        color: IslandPage.music.tint)
-                    Image(systemName: "waveform").font(.title3)
-                        .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduced)
-                        .foregroundStyle(IslandPage.music.tint)
-                }
-            }
+            text(
+                media.title,
+                detail: media.artist.isEmpty
+                    ? media.player?.rawValue ?? IslandPage.music.title : media.artist,
+                color: IslandPage.music.tint)
+            Image(systemName: "waveform").font(.title3)
+                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduced)
+                .foregroundStyle(IslandPage.music.tint)
         }
         .padding(.horizontal, 21)
-        .animation(reduced ? nil : .easeInOut(duration: 0.25), value: index)
     }
     private func icon(_ symbol: String, color: Color) -> some View {
         Image(systemName: symbol).font(.system(size: 14, weight: .semibold))
@@ -177,5 +164,147 @@ struct IslandGlance: View {
                 if inside { hovered = page } else if hovered == page { hovered = nil }
             }
             .accessibilityHint(page.title)
+    }
+}
+
+extension AgentOutcome {
+    var tint: Color {
+        switch self {
+        case .finished: .mint
+        case .failed: Color(hex: 0xff8177)
+        case .cancelled: .orange
+        case .ended: .secondary
+        }
+    }
+}
+
+struct IslandCompletion: Equatable {
+    let agent: Widget
+    let finish: AgentFinish
+    let shown: Date
+
+    func visible(at now: Date) -> Bool { now.timeIntervalSince(shown) < 6 }
+    func line(hidden: Bool) -> IslandTaskLine {
+        IslandTaskLine(agent: agent, title: hidden ? nil : finish.title, outcome: finish.outcome)
+    }
+}
+
+struct IslandTaskStrip: View {
+    let task: IslandTaskLine
+    let layout: IslandGeometry
+    let index: Int
+    let count: Int
+    let open: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    private var accent: Color { task.outcome?.tint ?? task.agent.accent }
+    private var status: String { task.outcome?.label ?? tr("Çalışıyor", "Working", "En curso") }
+
+    var body: some View {
+        Button(action: open) {
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    HStack(spacing: 4) {
+                        Image(systemName: task.agent.symbol)
+                        Text(task.agent.title)
+                        if count > 1 && task.outcome == nil {
+                            Text("\(index + 1)/\(count)").font(.caption2.monospacedDigit())
+                                .foregroundStyle(.white.opacity(0.75))
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    Color.clear.frame(width: layout.cutout)
+                    HStack(spacing: 4) {
+                        if let result = task.outcome {
+                            Image(systemName: result.symbol)
+                        }
+                        Text(status)
+                    }.frame(maxWidth: .infinity)
+                }
+                .font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.78)
+                .foregroundStyle(accent).padding(.horizontal, 13).frame(height: layout.band)
+                VStack(spacing: 7) {
+                    Text(task.title ?? tr("Görev adı gizli", "Task hidden", "Tarea oculta"))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.82)
+                        .truncationMode(.tail).contentTransition(.opacity)
+                        .frame(maxWidth: .infinity).frame(height: 18)
+                    TaskLoadingBar(color: accent, outcome: task.outcome)
+                        .frame(height: 3).padding(.horizontal, 12)
+                }.padding(.horizontal, 28).padding(.top, 1)
+                    .frame(height: IslandRows.taskHeight, alignment: .top)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(reduced ? nil : .easeInOut(duration: 0.28), value: task)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(IslandPage.tasks.title)
+    }
+}
+
+private struct TaskLoadingBar: View {
+    let color: Color
+    let outcome: AgentOutcome?
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    var body: some View {
+        GeometryReader { bounds in
+            ZStack(alignment: .leading) {
+                Capsule().fill(color.opacity(0.24))
+                if outcome != nil {
+                    Capsule().fill(color)
+                } else {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduced)) { tick in
+                        let phase =
+                            tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.65)
+                            / 1.65
+                        let width = bounds.size.width
+                        LinearGradient(
+                            colors: [.clear, color, .white, .cyan, .clear],
+                            startPoint: .leading, endPoint: .trailing
+                        )
+                        .frame(width: width * 0.62)
+                        .offset(x: width * (reduced ? 0.19 : phase * 1.38 - 0.5))
+                    }
+                }
+            }
+            .clipShape(Capsule())
+            .shadow(color: color.opacity(0.79), radius: 4)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+struct IslandTaskGlass: View {
+    let shape: IslandContour
+    let tint: Color
+    @Environment(\.accessibilityReduceTransparency) private var solid
+
+    var body: some View {
+        ZStack {
+            if solid {
+                Color.black
+            } else {
+                #if compiler(>=6.2)
+                    if #available(macOS 26.0, *) {
+                        Color.clear.glassEffect(.regular.tint(tint.opacity(0.12)), in: shape)
+                    } else {
+                        Rectangle().fill(.ultraThinMaterial)
+                    }
+                #else
+                    Rectangle().fill(.ultraThinMaterial)
+                #endif
+                LinearGradient(
+                    colors: [.black, .black.opacity(0.95), .black.opacity(0.55)],
+                    startPoint: .top, endPoint: .bottom)
+                EllipticalGradient(
+                    colors: [tint.opacity(0.23), .clear], center: .bottom,
+                    startRadiusFraction: 0, endRadiusFraction: 0.65)
+                shape.stroke(
+                    LinearGradient(
+                        colors: [.clear, tint.opacity(0.18), .white.opacity(0.48)],
+                        startPoint: .top, endPoint: .bottom), lineWidth: 1)
+            }
+        }
     }
 }

@@ -111,6 +111,13 @@ struct IslandSurface: View {
         media = store.media
     }
     private var count: Int { IslandPage.taskCount(monitor.reports) }
+    private var task: IslandTaskLine? {
+        guard state.showingTask else { return nil }
+        let hidden = store.config.islandPrivate == true
+        return state.completion?.line(hidden: hidden)
+            ?? IslandTaskLine.selected(
+                monitor.reports, index: count > state.taskIndex ? state.taskIndex : 0, hideTitles: hidden)
+    }
     private var files: Int { store.config.active.shelf?.count ?? 0 }
     private var tint: Color {
         if targeted { return IslandPage.shelf.tint }
@@ -123,22 +130,32 @@ struct IslandSurface: View {
         let full = layout.frame(.open).size
         GeometryReader { bounds in
             ZStack(alignment: .top) {
-                Color.black
+                if let task {
+                    IslandTaskGlass(shape: shape, tint: task.outcome?.tint ?? task.agent.accent)
+                        .frame(width: size.width, height: size.height)
+                        .allowsHitTesting(false)
+                } else {
+                    Color.black
+                }
                 if !state.mode.expanded {
                     VStack(spacing: 0) {
-                        compact
-                            .frame(width: size.width, height: layout.band)
-                        if case .live(let rows) = state.mode {
-                            IslandGlance(
-                                rows: rows,
-                                task: IslandTaskLine.selected(
-                                    monitor.reports, index: state.taskIndex,
-                                    hideTitles: store.config.islandPrivate == true),
-                                count: count, index: state.taskIndex, media: media,
-                                open: { state.open?($0) }
+                        if let task {
+                            IslandTaskStrip(
+                                task: task, layout: layout,
+                                index: state.taskIndex < count ? state.taskIndex : 0,
+                                count: count, open: { state.open?(.tasks) }
                             )
-                            .frame(width: size.width).padding(.top, 3)
+                            .frame(width: size.width)
                             .transition(.opacity.combined(with: .offset(y: reduced ? 0 : -7)))
+                        } else {
+                            compact.frame(width: size.width, height: layout.band)
+                        }
+                        if case .live(let rows) = state.mode {
+                            if rows != .tasks, media.playing {
+                                IslandMusicGlance(media: media, open: { state.open?($0) })
+                                    .frame(width: size.width).padding(.top, rows == .both ? 0 : 3)
+                                    .transition(.opacity)
+                            }
                         } else {
                             Button {
                                 state.open?(nil)
@@ -394,22 +411,26 @@ struct IslandSurface: View {
     }
 
     private func notice(_ widget: Widget) -> some View {
-        Button {
+        let finish = monitor.reports[widget]?.lastFinish
+        let accent = finish?.outcome.tint ?? Color.mint
+        return Button {
             state.open?(widget == .focus ? .focus : .tasks)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.mint).font(.title2)
+                Image(systemName: finish?.outcome.symbol ?? "checkmark.circle.fill").foregroundStyle(accent)
+                    .font(.title2)
                 Text(widget.title).fontWeight(.semibold)
                 Text(
                     widget == .focus
                         ? (store.focus.plan != nil
                             ? store.focus.status : tr("Süre doldu", "Time’s up", "Tiempo agotado"))
-                        : tr("Görev sona erdi", "Task ended", "Tarea finalizada")
-                )
-                .foregroundStyle(.secondary)
+                        : finish?.summary(hidden: store.config.islandPrivate == true)
+                            ?? tr("Görev sona erdi", "Task ended", "Tarea finalizada")
+                ).lineLimit(1)
+                    .foregroundStyle(.secondary)
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(.secondary)
-            }.padding(.horizontal, 15).frame(height: 42).background(.mint.opacity(0.10), in: Capsule())
+            }.padding(.horizontal, 15).frame(height: 42).background(accent.opacity(0.10), in: Capsule())
         }.padding(.horizontal, 23)
     }
 }
@@ -466,6 +487,13 @@ private struct IslandTasks: View {
                             }
                         } else {
                             Text(summary(selected, report)).foregroundStyle(.secondary)
+                        }
+                        if let finish = report.lastFinish, report.tasks?.isEmpty == false {
+                            Label(
+                                finish.summary(hidden: store.config.islandPrivate == true),
+                                systemImage: finish.outcome.symbol
+                            )
+                            .foregroundStyle(finish.outcome.tint).lineLimit(1).font(.caption)
                         }
                         Divider()
                         if report.limits.isEmpty {
@@ -611,7 +639,9 @@ private struct IslandTasks: View {
                 ? tr("\(tasks.count) aktif görev", "\(tasks.count) active", "\(tasks.count) en curso")
                 : first
         }
-        if report.lastEnd != nil { return tr("Görev sona erdi", "Task ended", "Tarea finalizada") }
+        if let finish = report.lastFinish {
+            return finish.summary(hidden: store.config.islandPrivate == true)
+        }
         return tr("Aktif görev yok", "No active tasks", "Sin tareas activas")
     }
 }

@@ -18,9 +18,14 @@
 ## DockDock Island
 
 - **Görevler** · Etkin çalışma alanında ilgili ajan kartını aç. Codex, Antigravity ve isteğe bağlı Claude Code bağlantısının sunduğu başlıklar gösterilir. Birden fazla görev varsa sıra 15 saniyede bir değişir. Ekran paylaşmadan önce **Ayarlar → DockDock Island → Çentikte görev adlarını gizle** seçeneğini kullan.
+- **Görev durumu** · Kameranın altındaki hareketli çubuk çalışmanın sürdüğünü gösterir. Görev yüzdesi verilmez. Çentik bildirimleri açıksa sonuç yaklaşık 6 saniye görünür. Yeşil **Bitti**, kırmızı **Hata**, turuncu **İptal edildi** anlamına gelir. Başlığa tıklayarak görevleri açabilirsin.
 - **Müzik** · Müzik sekmesinden Music veya Spotify’ı bir kez seç. macOS isterse Otomasyon iznini onayla. Oynatıcı seçimi yeniden başlatmada hatırlanır. Parça duraklatıldığında satır kapanır. Bağlantıyı keserek seçimi kaldırabilirsin.
 - **Kamera** · İmleç fiziksel kamera alanında görünmeyebilir. Çentik boşken kameranın hemen altındaki çizgiye tıkla. Görev veya müzik varsa görünen satırı seç. Menü çubuğundan **Çentiği aç** komutu da kullanılabilir.
 - **Görünüm** · Canlı satırları **Ayarlar → DockDock Island** bölümünde kapatabilirsin. Liquid Glass için macOS 26 ve uyumlu SDK gerekir. Daha eski sürümlerde sistemin yarı saydam yüzeyi kullanılır.
+
+| Çalışan görev | Tamamlanan görev |
+| --- | --- |
+| ![Çalışan Codex görevi](island-live-task.png) | ![Tamamlanan Codex görevi](island-finished.png) |
 
 Çentiği açtıktan sonra iğneyle paneli sabitleyebilir, oklarla menü çubuğuna küçültebilirsin. Geri dönmek için DockDock menüsünden **Çentiğe geri getir** seçeneğini kullan. **Ayarlar → DockDock Island** bölümünde sekmelerin sırasını ve imleçle açılma davranışını değiştirebilirsin.
 
@@ -54,7 +59,7 @@ Codex ve Antigravity açıkken Dock’ta ayrı kartlarla görünür. Kartlar tü
 
 ### Görevler ve Claude Code
 
-Codex, Antigravity ve Claude Code kartlarında izlenen bir görevin bitişi 90 saniye gösterilir. Bildirimler isteğe bağlıdır. Veri yoksa kota boş kalır. 15 dakikadan eski ölçümlerde uyarı gösterilir. Dört saniyelik kontrollerin arasına sığan kısa görevler kaçabilir.
+Codex, Antigravity ve Claude Code kartlarında izlenen bir görevin bitişi 90 saniye gösterilir. Bildirimler isteğe bağlıdır. Veri yoksa kota boş kalır. 15 dakikadan eski ölçümlerde uyarı gösterilir. İki saniyelik kontrollerin arasına sığan kısa görevler kaçabilir.
 
 Claude Code için kartı ekle, **Ayarlar → Claude Code** bölümünü genişlet ve **Bağlantı dosyasını oluştur** düğmesine bas. Kalan kota için profili oluşturmadan önce durum satırını etkinleştir. Ardından proje klasöründe çalıştır.
 

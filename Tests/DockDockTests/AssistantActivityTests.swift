@@ -38,7 +38,15 @@ final class AssistantActivityTests: XCTestCase {
                 INSERT INTO thread_turns VALUES ('one','inProgress',1),('two','inProgress',1),
                   ('two','completed',2),('old','inProgress',1),('helper','inProgress',1),('other','inProgress',1);
                 """)
-            XCTAssertEqual(AssistantActivity.codex(home: home, now: now).tasks, ["New task"])
+            var live = AssistantActivity.codex(home: home, now: now)
+            XCTAssertEqual(live.tasks, ["New task"])
+            XCTAssertEqual(live.ended["two"], .finished)
+            let history = home.appending(path: ".codex/thread_history_1.sqlite")
+            try writeDB(history, "INSERT INTO thread_turns VALUES ('one','failed',2),('two','interrupted',3)")
+            let next = AssistantActivity.codex(home: home, now: now)
+            XCTAssertEqual(next.ended["two"], .cancelled)
+            XCTAssertTrue(live.updateTasks(from: next, now: now))
+            XCTAssertEqual(live.lastFinish, AgentFinish(title: "New task", outcome: .failed))
         }
     }
 
@@ -54,7 +62,10 @@ final class AssistantActivityTests: XCTestCase {
                   ('Stopped','CASCADE_RUN_STATUS_RUNNING',1,0,1,5),('Done','CASCADE_RUN_STATUS_IDLE',0,0,0,4),
                   ('Nested','CASCADE_RUN_STATUS_RUNNING',0,1,1,3),('Parent','CASCADE_RUN_STATUS_IDLE',0,0,1,2);
                 """)
-            XCTAssertEqual(AssistantActivity.gravityTasks(home: home), ["Running", "Parent"])
+            let report = AssistantActivity.gravityReport(home: home)
+            XCTAssertEqual(report.tasks, ["Running", "Parent"])
+            XCTAssertEqual(report.ended["2"], .cancelled)
+            XCTAssertEqual(report.ended["3"], .finished)
         }
     }
 

@@ -7,6 +7,7 @@ enum ClaudeBridge {
         let name: String
         let active: Bool
         let updated: Date
+        var outcome: AgentOutcome?
     }
     struct Quota: Codable {
         struct Bucket: Codable {
@@ -72,7 +73,16 @@ enum ClaudeBridge {
         }
         let title = AssistantActivity.title(object["session_title"] as? String ?? "", fallback: project)
         let active = event == "UserPromptSubmit"
-        let row = Session(name: active ? title : previous?.name ?? title, active: active, updated: now)
+        let outcome: AgentOutcome? =
+            switch event {
+            case "StopFailure": .failed
+            case "Stop": .finished
+            case "SessionEnd": previous?.outcome ?? .ended
+            default: nil
+            }
+        let row = Session(
+            name: active ? title : previous?.name ?? title, active: active,
+            updated: now, outcome: outcome)
         try JSONEncoder().encode(row).write(to: url, options: .atomic)
         return nil
     }
@@ -113,13 +123,13 @@ enum ClaudeBridge {
                 if row.active {
                     sessions.append((file.lastPathComponent, row))
                 } else {
-                    report.ended.insert(file.lastPathComponent)
+                    report.ended[file.lastPathComponent] = row.outcome ?? .ended
                 }
             }
         }
         sessions.sort { $0.1.updated > $1.1.updated }
         report.tasks = sessions.map { $0.1.name }
-        report.activeIDs = Set(sessions.map { $0.0 })
+        report.activeIDs = sessions.map { $0.0 }
         return report
     }
 }

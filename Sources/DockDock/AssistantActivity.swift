@@ -27,20 +27,73 @@ struct UsageLimit: Equatable {
     var percent: String { tr("%\(remaining)", "\(remaining)%", "\(remaining) %") }
 }
 
+enum AgentOutcome: String, Codable {
+    case finished, failed, cancelled, ended
+
+    var label: String {
+        switch self {
+        case .finished: tr("Bitti", "Done", "Listo")
+        case .failed: tr("Hata", "Failed", "Error")
+        case .cancelled: tr("İptal edildi", "Cancelled", "Cancelada")
+        case .ended: tr("Sona erdi", "Ended", "Finalizada")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .finished: "checkmark.circle.fill"
+        case .failed: "exclamationmark.triangle.fill"
+        case .cancelled: "xmark.circle.fill"
+        case .ended: "stop.circle.fill"
+        }
+    }
+}
+
+struct AgentFinish: Equatable {
+    let title: String
+    let outcome: AgentOutcome
+
+    func summary(hidden: Bool) -> String {
+        hidden ? outcome.label : "\(outcome.label) · \(title)"
+    }
+}
+
 struct AssistantReport: Equatable {
     var tasks: [String]?
     var limits: [UsageLimit] = []
     var sampled: Date?
     var issue: String?
-    var activeIDs = Set<String>()
-    var ended = Set<String>()
+    // Same order as tasks, so identical titles from separate sessions stay distinct.
+    var activeIDs: [String] = []
+    var ended: [String: AgentOutcome] = [:]
+    var lastFinish: AgentFinish?
     var lastEnd: Date?
     func stale(at now: Date) -> Bool {
         guard let sampled else { return false }
         return now.timeIntervalSince(sampled) > 900
     }
     func hasEnded(since previous: AssistantReport) -> Bool {
-        tasks != nil && previous.tasks != nil && !previous.activeIDs.isDisjoint(with: ended)
+        finish(since: previous) != nil
+    }
+    private func finish(since previous: AssistantReport) -> AgentFinish? {
+        guard tasks != nil, let titles = previous.tasks else { return nil }
+        for (id, title) in zip(previous.activeIDs, titles) {
+            if let outcome = ended[id] { return AgentFinish(title: title, outcome: outcome) }
+        }
+        return nil
+    }
+
+    mutating func updateTasks(from snapshot: AssistantReport, now: Date) -> Bool {
+        let finish = snapshot.finish(since: self)
+        if let finish {
+            lastEnd = now
+            lastFinish = finish
+        } else if let lastEnd, now.timeIntervalSince(lastEnd) > 90 {
+            self.lastEnd = nil
+            lastFinish = nil
+        }
+        tasks = snapshot.tasks
+        activeIDs = snapshot.activeIDs
+        return finish != nil
     }
     var primary: UsageLimit? {
         let short = limits.filter { $0.minutes == 300 }
@@ -133,11 +186,17 @@ enum AssistantActivity {
             if row[4] != "1" && !failed && (running || row[3] == "1") {
                 report.tasks?.append(
                     title(row[1], fallback: tr("Adsız görev", "Untitled task", "Tarea sin título")))
-                report.activeIDs.insert(row[0])
+                report.activeIDs.append(row[0])
             } else if failed || row[4] == "1"
                 || ["CASCADE_RUN_STATUS_IDLE", "IDLE", "COMPLETED"].contains(row[2])
             {
-                report.ended.insert(row[0])
+                if row[2] == "CASCADE_RUN_STATUS_FAILED" {
+                    report.ended[row[0]] = .failed
+                } else if failed || row[4] == "1" {
+                    report.ended[row[0]] = .cancelled
+                } else {
+                    report.ended[row[0]] = .finished
+                }
             }
         }
         return report
@@ -166,11 +225,16 @@ enum AssistantActivity {
                     if turns.first?.first == "inProgress" {
                         result.tasks?.append(
                             title(row[1], fallback: tr("Adsız görev", "Untitled task", "Tarea sin título")))
-                        result.activeIDs.insert(row[0])
+                        result.activeIDs.append(row[0])
                     } else if let status = turns.first?.first,
                         ["completed", "failed", "interrupted", "cancelled"].contains(status)
                     {
-                        result.ended.insert(row[0])
+                        result.ended[row[0]] =
+                            switch status {
+                            case "completed": .finished
+                            case "failed": .failed
+                            default: .cancelled
+                            }
                     }
                 } else {
                     result.tasks = nil
@@ -330,14 +394,7 @@ final class AssistantMonitor: ObservableObject {
             }.value
             for (widget, value) in snapshot where enabled.contains(widget) {
                 var report = reports[widget] ?? AssistantReport()
-                if value.hasEnded(since: report) {
-                    report.lastEnd = Date.now
-                    if alerts { AgentAlerts.send(widget) }
-                } else if let end = report.lastEnd, Date.now.timeIntervalSince(end) > 90 {
-                    report.lastEnd = nil
-                }
-                if value.tasks != nil { report.activeIDs = value.activeIDs }
-                report.tasks = value.tasks
+                if report.updateTasks(from: value, now: .now), alerts { AgentAlerts.send(widget) }
                 if widget == .claude || (widget == .codex && refreshLimits) {
                     report.sampled = value.sampled
                     report.limits = value.limits
@@ -401,6 +458,14 @@ extension Store {
 
 #if DEBUG
     extension AssistantMonitor {
+        func demoTask() {
+            reports = [.codex: AssistantReport(tasks: ["Takvim görünümünü düzenle"], activeIDs: ["demo"])]
+        }
+        func demoFinish(_ outcome: AgentOutcome) {
+            guard var report = reports[.codex] else { return }
+            let snapshot = AssistantReport(tasks: [], ended: ["demo": outcome])
+            if report.updateTasks(from: snapshot, now: .now) { reports[.codex] = report }
+        }
         func clearDemo() { reports = [:] }
         func demo() {
             let five = Date.now.addingTimeInterval(7200)

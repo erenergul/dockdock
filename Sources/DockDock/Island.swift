@@ -48,8 +48,8 @@ struct IslandGeometry: Equatable {
             width = compactWidth
             height = band + 16
         case .live(let rows):
-            width = min(openWidth, max(438, compactWidth))
-            height = band + (rows == .both ? 117 : 63)
+            width = min(openWidth, max(438, cutout + 218))
+            height = band + rows.height
         case .notice:
             width = openWidth
             height = band + 59
@@ -169,6 +169,11 @@ struct IslandEvents {
         current?.page ?? (focusing ? .focus : playing ? .music : .shelf)
     }
     @Published var taskIndex = 0
+    @Published var completion: IslandCompletion?
+    var showingTask: Bool {
+        if case .live(let rows) = mode { return rows != .music }
+        return false
+    }
     var open: ((IslandPage?) -> Void)?
     var close: (() -> Void)?
     var hover: ((Bool) -> Void)?
@@ -227,8 +232,20 @@ private final class IslandPanel: NSPanel {
         state.hover = { [weak self] inside in self?.hover(inside) }
         state.dropped = { [weak self] urls in self?.drop(urls) ?? false }
         subscription = store.assistantMonitor.$reports.sink { [weak self] reports in
-            guard let self, let agent = self.events.consume(reports, now: .now) else { return }
-            self.notify(agent)
+            guard let self else { return }
+            // Combine delivers the new snapshot before the monitor stores it.
+            guard let agent = self.events.consume(reports, now: .now) else {
+                DispatchQueue.main.async { [weak self] in self?.refreshResting() }
+                return
+            }
+            if self.geometry?.hasCamera == true, self.store.config.islandLive != false,
+                self.store.config.islandNotices != false, let finish = reports[agent]?.lastFinish
+            {
+                self.state.completion = IslandCompletion(agent: agent, finish: finish, shown: .now)
+                self.refreshResting()
+            } else {
+                self.notify(agent)
+            }
         }
     }
 
@@ -295,6 +312,8 @@ private final class IslandPanel: NSPanel {
             if y > layout.band {
                 guard self.state.mode == .compact else { return false }
                 self.show()
+            } else if self.state.showingTask {
+                self.show(.tasks)
             } else if x < -layout.cutout / 2 {
                 let count = IslandPage.taskCount(self.store.assistantMonitor.reports)
                 self.show(self.state.leftPage(count: count))
@@ -329,6 +348,12 @@ private final class IslandPanel: NSPanel {
         let current = rotation.select(values, rotate: store.config.islandRotate != false, at: now)
         if current != state.current { state.current = current }
         if geometry.hasCamera {
+            if let completion = state.completion,
+                !completion.visible(at: now)
+                    || store.config.islandLive == false || store.config.islandNotices == false
+            {
+                state.completion = nil
+            }
             let index = taskRotation.select(
                 count: IslandPage.taskCount(store.assistantMonitor.reports),
                 rotate: store.config.islandRotate != false, now: now)
@@ -349,7 +374,7 @@ private final class IslandPanel: NSPanel {
     private var restingMode: IslandMode {
         IslandRows.mode(
             camera: geometry?.hasCamera == true, enabled: store.config.islandLive != false,
-            tasks: IslandPage.taskCount(store.assistantMonitor.reports),
+            tasks: state.completion == nil ? IslandPage.taskCount(store.assistantMonitor.reports) : 1,
             playing: store.media.playing && !store.media.title.isEmpty)
     }
 
@@ -385,7 +410,7 @@ private final class IslandPanel: NSPanel {
         cancelWork()
         fromHover = hover
         // The centre follows the visible activity. When idle, resume the last tool.
-        if let destination = page ?? state.current?.page {
+        if let destination = page ?? (state.showingTask ? .tasks : state.current?.page) {
             state.page = destination
         } else {
             let count = IslandPage.taskCount(store.assistantMonitor.reports)
@@ -509,11 +534,13 @@ private final class IslandPanel: NSPanel {
         panel?.contentView = nil
         panel = nil
         geometry = nil
+        state.completion = nil
         state.pinned = false
         state.mode = .compact
         setMenu("")
     }
     #if DEBUG
+        var testCompletion: IslandCompletion? { state.completion }
         var testWindow: NSWindow? { panel }
         var testMode: IslandMode { state.mode }
         var testPinned: Bool { state.pinned }

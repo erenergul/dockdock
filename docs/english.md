@@ -9,7 +9,7 @@ DockDock is an open-source macOS dock built with SwiftUI and AppKit. Set up a di
 ## Features
 
 - Pin apps, folders, files and links to workspaces. Press Control–Option–W to switch between them.
-- See active tasks and the current track below the MacBook camera. Use the menu bar on displays without a notch.
+- See the task title and current track below the MacBook camera. An animated bar shows activity. When the task ends, the Island briefly shows its outcome. Use the menu bar on displays without a notch.
 - Track Codex, Antigravity and Claude Code tasks and remaining quotas when available.
 - Preview open windows, switch between them and snap them to either side of the screen.
 - Connect Apple Music or Spotify to control playback.

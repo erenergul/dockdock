@@ -9,7 +9,7 @@ Mac’inde iş, kod ve günlük kullanım için ayrı Dock düzenleri oluştur. 
 ## Özellikler
 
 - **Çalışma alanları** — Uygulama, dosya ve bağlantıları sabitle. ⌃⌥W ile düzenler arasında geçiş yap.
-- **Canlı çentik** — Çalışan görevi ve çalan parçayı tıklamadan gör. Çentiksiz ekranlarda aynı araçlara menü çubuğundan ulaş.
+- **Canlı çentik** — Görev adını, çalışma durumunu ve çalan parçayı tıklamadan gör. İş bittiğinde çentik sonucu gösterir. Çentiksiz ekranlarda aynı araçlara menü çubuğundan ulaş.
 - **Pencere önizlemeleri** — Uygulama simgesinin üzerinde bekleyerek açık pencereleri izle. Pencereleri yan yana yerleştir veya ekrana sığdır.
 - **Görev takibi** — Codex, Antigravity ve Claude Code için etkin görevleri ve varsa kalan kullanım kotasını takip et.
 - **Müzik** — Apple Music ve Spotify’da parçayı değiştir, duraklat veya istediğin bölüme geç.
