@@ -595,6 +595,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func configureShortcut() {
+        store.retryKeys = { [weak self] in self?.updateShortcuts(retry: true) }
         store.suspendKeys = { [weak self] paused in
             guard let self, self.recordingShortcut != paused else { return }
             self.recordingShortcut = paused
@@ -644,17 +645,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if store.hidden { store.hidden = false }
             concealed = false
             updateVisibility()
-            let menu = NSMenu()
-            for key in store.config.active.visibleKeys(for: store.developers) {
-                let title =
-                    Widget(rawValue: key).map { store.config.active.creation($0)?.title ?? $0.title }
-                    ?? store.config.active.pins.first { $0.id.uuidString == key }?.title
-                guard let title else { continue }
-                let item = menu.addItem(
-                    withTitle: title, action: #selector(selectItem(_:)), keyEquivalent: "")
-                item.target = self
-                item.representedObject = key
-            }
+            store.peek.close()
+            store.popover = nil
+            let menu = store.navigationMenu(target: self, action: #selector(selectItem(_:)))
             menu.popUp(positioning: nil, at: CGPoint(x: visibleFrame.midX, y: visibleFrame.midY), in: nil)
         } else if id == 21 && store.popover == Widget.windows.rawValue {
             store.windowStep &+= 1
@@ -669,9 +662,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func selectItem(_ item: NSMenuItem) {
         guard let key = item.representedObject as? String else { return }
-        if let widget = Widget(rawValue: key) {
+        if key == "settings" {
+            showEditor()
+        } else if key == "trash" {
+            store.openTrash()
+        } else if let widget = Widget(rawValue: key) {
+            guard store.config.active.visibleKeys(for: store.developers).contains(key) else { return }
             showCard(widget)
-        } else if let pin = store.config.active.pins.first(where: { $0.id.uuidString == key }) {
+        } else if let pin = (store.config.active.pins + store.additional).first(where: {
+            $0.id.uuidString == key
+        }) {
             if pin.isBrowsable && store.config.browseFolders != false {
                 store.browse(pin, local: .zero)
             } else {
@@ -688,10 +688,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store.toggleCard(widget)
     }
 
-    private func updateShortcuts() {
+    private func updateShortcuts(retry: Bool = false) {
         guard !recordingShortcut else { return }
         let keys = DockShortcut.requested(store.config)
-        guard keys != requestedKeys else { return }
+        guard retry || keys != requestedKeys else { return }
         for previous in requestedKeys where !keys.contains(previous) {
             if let ref = registeredKeys.removeValue(forKey: previous.id) { UnregisterEventHotKey(ref) }
         }
@@ -1349,6 +1349,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard workspace != store.config.selected else { throw PreviewFailure.render }
                 store.config.shortcutOverrides = nil
                 print("Verified shortcut routing and reassignment")
+                if let key = registeredKeys.removeValue(forKey: 20) {
+                    guard UnregisterEventHotKey(key) == noErr else { throw PreviewFailure.render }
+                    let workspaceKey = registeredKeys[1]
+                    store.retryKeys?()
+                    guard registeredKeys[20] != nil, registeredKeys[1] == workspaceKey
+                    else { throw PreviewFailure.render }
+                    print("Verified shortcut retry")
+                }
             }
             store.popover = nil
             store.config.selected = start
@@ -1360,6 +1368,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             store.config.panelStyle = .liquid
             store.config.active.theme = .dusk
             store.config.active.widgets = [.date, .focus, .clock, .developers]
+            let navigation = store.navigationMenu(target: self, action: #selector(selectItem(_:)))
+            guard
+                let clock = navigation.items.first(where: {
+                    $0.representedObject as? String == Widget.clock.rawValue
+                })
+            else { throw PreviewFailure.render }
+            selectItem(clock)
+            guard store.popover == Widget.clock.rawValue else { throw PreviewFailure.render }
+            store.popover = nil
+            print("Verified keyboard menu selection")
             try await save(settings, "gallery5")
             for widget in Widget.allCases {
                 store.toggleCard(widget)

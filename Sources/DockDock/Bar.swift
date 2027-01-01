@@ -260,8 +260,7 @@ struct DockBar: View {
             if space.showTrash != false {
                 separator(m)
                 Button {
-                    NSWorkspace.shared.selectFile(
-                        nil, inFileViewerRootedAtPath: NSHomeDirectory() + "/.Trash")
+                    store.openTrash()
                 } label: {
                     Image(systemName: overTrash ? "minus.circle.fill" : "trash.fill")
                         .symbolRenderingMode(

@@ -85,6 +85,10 @@ Bu profil mevcut Claude ayar dosyalarını değiştirmez. İsteğe bağlı durum
 
 ## Kısayollar
 
+**Ayarlar → Dock’ta klavyeyle gezin** seçeneğini aç. **⌃⌥D** ile listeyi açıp ok tuşlarıyla seçim yap. Return seçili öğeyi açar, Esc menüyü kapatır. Sabitlenen öğeler ve widget’lardan sonra çalışan diğer uygulamalar görünür. **+N** içindeki uygulamalar da tek tek listelenir. Çöp Sepeti ve DockDock ayarlarına listenin sonundan ulaşabilirsin.
+
+Bir kısayolu başka bir uygulama kullanıyorsa çakışmayı giderdikten sonra **Yeniden dene** düğmesiyle kaydet. Kısayol kaydı sırasında Esc tuşuna basmak veya **Kısayolları özelleştir** bölümünü kapatmak kaydı iptal eder.
+
 Pano geçmişi ilk açılışta kapalıdır. Açarsan bundan sonra kopyalanan en fazla 20 metin, HTTP(S) bağlantısı veya görsel yalnızca bellekte tutulur. Metin sınırı 32 KiB, PNG veya TIFF sınırı 3 MB. Gizli veya geçici olarak işaretlenen içerikler atlanır. Bu işaretler her uygulamada bulunmaz ve geçmiş hassas bilgiler içerebilir. Geçmişi kapatınca veya uygulamadan çıkınca saklanan öğeler silinir. **⌃⌥V** ile ara ve tekrar kopyalamak için bir öğeye tıkla.
 
 Pencere değiştirici için **⌃⌥Tab** veya **⌥Tab** kısayolunu Ayarlar’dan açabilirsin. Açık masaüstündeki görünür pencereler listelenir. Sabit modda ilk 12 uygun pencere için küçük resim gösterilebilir. Belirli bir pencereyi öne getirmek için Erişilebilirlik gerekir. Bu izin yoksa uygulama öne gelir. Bu seçenekler varsayılan olarak kapalıdır.

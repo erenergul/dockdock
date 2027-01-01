@@ -117,11 +117,17 @@ struct WorkspaceKeys: View {
                 ).font(.caption).foregroundStyle(.secondary)
             }
             if !store.unavailableKeys.isEmpty {
-                Text(
-                    tr("Kaydedilemeyen kısayollar", "Unavailable shortcuts", "Atajos no disponibles") + " · "
-                        + store.unavailableKeys.joined(separator: ", ")
-                )
-                .foregroundStyle(.orange)
+                HStack(spacing: 12) {
+                    Label(
+                        tr("Kullanılamayan kısayollar", "Unavailable shortcuts", "Atajos no disponibles")
+                            + " · "
+                            + store.unavailableKeys.joined(separator: ", "),
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button(tr("Yeniden dene", "Retry", "Reintentar")) { store.retryKeys?() }
+                }
             }
         }
     }
@@ -158,6 +164,7 @@ struct KeyChord: Codable, Equatable, Hashable {
 }
 struct KeyEditor: View {
     @ObservedObject var store: Store
+    @State private var expanded = false
     @State private var listening: UInt32?
     @State private var message = ""
     @State private var monitor: Any?
@@ -204,7 +211,9 @@ struct KeyEditor: View {
         message = ""
     }
     var body: some View {
-        DisclosureGroup(tr("Kısayolları özelleştir", "Customize shortcuts", "Personalizar atajos")) {
+        DisclosureGroup(
+            tr("Kısayolları özelleştir", "Customize shortcuts", "Personalizar atajos"), isExpanded: $expanded
+        ) {
             ForEach(DockShortcut.requested(store.config), id: \.id) { item in
                 HStack {
                     Text(item.actionName(store.config))
@@ -225,11 +234,70 @@ struct KeyEditor: View {
             }
             if !message.isEmpty { Text(message).foregroundStyle(.orange) }
         }.onDisappear { stop() }
+            .onChange(of: expanded) {
+                if !expanded {
+                    stop()
+                    message = ""
+                }
+            }
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
                 if listening != nil {
                     stop()
                     message = ""
                 }
             }
+    }
+}
+
+extension Store {
+    // Match the visible workspace order. The keyboard list expands the +N group.
+    func navigationMenu(target: AnyObject, action: Selector) -> NSMenu {
+        let menu = NSMenu()
+        let space = config.active
+        let pins = Dictionary(uniqueKeysWithValues: space.pins.map { ($0.id.uuidString, $0) })
+        func add(_ key: String, _ title: String, _ icon: NSImage?) {
+            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
+            item.representedObject = key
+            item.target = target
+            if let copy = icon?.copy() as? NSImage {
+                copy.size = NSSize(width: 18, height: 18)
+                item.image = copy
+            }
+        }
+        func divide() {
+            if menu.numberOfItems > 0 { menu.addItem(.separator()) }
+        }
+        for key in space.visibleKeys(for: developers) {
+            if let pin = pins[key] {
+                add(key, pin.title, image(pin))
+            } else if let widget = Widget(rawValue: key) {
+                let custom = space.creation(widget)
+                add(
+                    key, custom?.title ?? widget.title,
+                    NSImage(
+                        systemSymbolName: custom?.kind.symbol ?? widget.symbol, accessibilityDescription: nil)
+                )
+            }
+        }
+        let unpinned = additional
+        if !unpinned.isEmpty {
+            divide()
+            for app in unpinned { add(app.id.uuidString, app.title, image(app)) }
+        }
+        if space.showTrash != false {
+            divide()
+            add(
+                "trash", tr("Çöp Sepeti", "Trash", "Papelera"),
+                NSImage(systemSymbolName: "trash", accessibilityDescription: nil))
+        }
+        divide()
+        add(
+            "settings", tr("DockDock ayarları…", "DockDock settings…", "Ajustes de DockDock…"),
+            NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil))
+        return menu
+    }
+
+    func openTrash() {
+        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: NSHomeDirectory() + "/.Trash")
     }
 }

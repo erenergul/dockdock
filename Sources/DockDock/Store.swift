@@ -154,6 +154,7 @@ final class Store: ObservableObject {
     let agenda = Agenda()
     var layoutChanged: (() -> Void)?
     var suspendKeys: ((Bool) -> Void)?
+    var retryKeys: (() -> Void)?
     var agentsChanged: (() -> Void)?
     var openIsland: (() -> Void)?
     var openSettings: (() -> Void)?
