@@ -387,21 +387,31 @@ extension SceneDrawing {
             }
         }
         if theme == .kelp {
+            // Group similar blade heights so the number of gradient fills stays
+            // constant as the Dock grows. Each tip still follows its own wave.
+            let bands = 6
+            var blades = Array(repeating: Path(), count: bands * 2)
             for i in 0..<Int(w / 7) {
                 let x = w * noise(i + 90)
-                let length = h * (0.22 + noise(i + 13) * 0.66)
+                let seed = noise(i + 13)
+                let bucket = 2 * Int(seed * Double(bands)) + i % 2
+                let length = h * (0.22 + seed * 0.66)
                 let dx = length * 0.26 * sin(time * 0.88 + x * 0.04)
                 let tip = CGPoint(x: x + dx, y: h - length)
-                var blade = Path()
-                blade.move(to: CGPoint(x: x, y: h))
-                blade.addQuadCurve(to: tip, control: CGPoint(x: x - 8, y: h - length * 0.55))
-                blade.addQuadCurve(
+                blades[bucket].move(to: CGPoint(x: x, y: h))
+                blades[bucket].addQuadCurve(to: tip, control: CGPoint(x: x - 8, y: h - length * 0.55))
+                blades[bucket].addQuadCurve(
                     to: CGPoint(x: x + 4, y: h), control: CGPoint(x: x + 4, y: h - length * 0.42))
+                blades[bucket].closeSubpath()
+            }
+            for (i, path) in blades.enumerated().reversed() where !path.isEmpty {
+                let seed = (Double(i / 2) + 0.5) / Double(bands)
+                let tip = h * (0.78 - seed * 0.66)
                 c.fill(
-                    blade,
+                    path,
                     with: .linearGradient(
-                        Gradient(colors: [palette[i % 2 == 0 ? 6 : 1].opacity(0.83), base]), startPoint: tip,
-                        endPoint: CGPoint(x: x, y: h)))
+                        Gradient(colors: [palette[i % 2 == 0 ? 6 : 1].opacity(0.83), base]),
+                        startPoint: CGPoint(x: 0, y: tip), endPoint: CGPoint(x: 0, y: h)))
             }
         } else {
             for layer in 0...1 {
@@ -422,6 +432,7 @@ extension SceneDrawing {
                         startPoint: CGPoint(x: 0, y: h * 0.42), endPoint: CGPoint(x: 0, y: h * 0.94)))
             }
         }
+        var bubbles = Array(repeating: Path(), count: theme == .kelp ? 16 : 0)
         for i in 0..<max(5, Int(w / 13)) {
             let t = time * (0.11 + noise(i + 111) * 0.15)
             let progress =
@@ -434,10 +445,14 @@ extension SceneDrawing {
             let dot = Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
             if theme == .cinder { glow(&c, CGPoint(x: x, y: y), r * 5, Color.orange.opacity(alpha)) }
             if theme == .kelp {
-                c.stroke(dot, with: .color(color.opacity(alpha)), lineWidth: 0.7)
+                let level = Int((alpha * 15).rounded())
+                if level > 0 { bubbles[level].addPath(dot) }
             } else {
                 c.fill(dot, with: .color(color.opacity(alpha)))
             }
+        }
+        for (level, path) in bubbles.enumerated() where !path.isEmpty {
+            c.stroke(path, with: .color(.white.opacity(Double(level) / 15)), lineWidth: 0.7)
         }
     }
 }
