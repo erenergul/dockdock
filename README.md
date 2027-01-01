@@ -1,29 +1,87 @@
-# DockDock
+<h1 align="center">DockDock</h1>
 
-Mac’inde iş, kod ve günlük kullanım için ayrı Dock düzenleri oluştur. Her ekranda farklı uygulamalar, klasörler ve widget’lar kullan. macOS’un kendi Dock ayarları değişmez.
+<p align="center">Mac’inde her ekran ve çalışma alanı için ayrı bir Dock oluştur.</p>
 
-![Piksel temasında DockDock](docs/dockdock-pixel.gif)
+![Piksel temasında hareketli şehir manzarası ve DockDock](docs/dockdock-pixel.gif)
 
-[English](docs/english.md) · [Kullanım rehberi](docs/kullanim.md) · [Kaynak kodunu indir](https://github.com/erenergul/dockdock/archive/refs/heads/main.zip)
+<p align="center">
+  <a href="docs/english.md">English</a> ·
+  <a href="#kurulum">Kurulum</a> ·
+  <a href="docs/kullanim.md">Kullanım rehberi</a> ·
+  <a href="https://github.com/erenergul/dockdock/archive/refs/heads/main.zip">Kaynak kodunu indir</a>
+</p>
 
-## Özellikler
+## Widget’lar
 
-- **Çalışma alanları** — Uygulama, dosya ve bağlantıları sabitle. ⌃⌥W ile düzenler arasında geçiş yap.
-- **Canlı çentik** — Görev adını, çalışma durumunu ve çalan parçayı tıklamadan gör. İş bittiğinde çentik sonucu gösterir. Çentiksiz ekranlarda aynı araçlara menü çubuğundan ulaş.
-- **Pencere önizlemeleri** — Uygulama simgesinin üzerinde bekleyerek açık pencereleri izle. Pencereleri yan yana yerleştir veya ekrana sığdır.
-- **Görev takibi** — Codex, Antigravity ve Claude Code için etkin görevleri ve varsa kalan kullanım kotasını takip et.
+26 hazır widget arasından seçim yap. Bir odak oturumu başlat, farklı şehirlerde saati kontrol et veya Codex’te kalan kotanı gör.
+
+<p align="center">
+  <img src="docs/gallery/focus.png" width="32%" alt="25 dakikalık odak sayacı">
+  <img src="docs/gallery/clock.png" width="32%" alt="İstanbul, Londra, New York ve Tokyo saatleri">
+  <img src="docs/gallery/codex.png" width="32%" alt="Örnek Codex görevleri ve kalan kullanım kotası">
+</p>
+
+<p align="center">
+  <img src="docs/gallery/water.png" width="32%" alt="Günlük su takibi">
+  <img src="docs/gallery/countdown.png" width="32%" alt="Teslim tarihine geri sayım">
+  <img src="docs/gallery/color.png" width="32%" alt="HEX renk seçici">
+</p>
+
+**Kendi widget’ını oluştur.** Proje dosyalarını ve bağlantılarını tek kartta topla, teslim tarihine geri sayım ekle veya CPU ve bellek kullanımını aynı kartta izle.
+
+[Tüm widget’lar](docs/kullanim.md#26-yerleşik-widget) · [Özel widget oluşturma](docs/kullanim.md#özel-widgetlar)
+
+## Temalar
+
+Her çalışma alanına ayrı bir tema ve simge paketi seç. 14 temanın sekizinde hareketli sahneler var.
+
+| Kutup Işıkları | Sakura |
+| :---: | :---: |
+| ![Kutup Işıkları](docs/gallery/aurora.jpg) | ![Sakura](docs/gallery/blossom.jpg) |
+| **Plak** | **Tutulma** |
+| ![Plak](docs/gallery/studio.jpg) | ![Tutulma](docs/gallery/eclipse.jpg) |
+
+<details>
+<summary>Diğer 10 temayı göster</summary>
+
+| Yosun | Köz |
+| :---: | :---: |
+| ![Yosun](docs/gallery/kelp.jpg) | ![Köz](docs/gallery/cinder.jpg) |
+| **Piksel** | **Zirve** |
+| ![Piksel](docs/gallery/pixel.jpg) | ![Zirve](docs/gallery/alpine.jpg) |
+| **Cam** | **Gece** |
+| ![Cam](docs/gallery/glass.jpg) | ![Gece](docs/gallery/black.jpg) |
+| **Lagün** | **Mercan** |
+| ![Lagün](docs/gallery/lagoon.jpg) | ![Mercan](docs/gallery/coral.jpg) |
+| **Alacakaranlık** | **Kırağı** |
+| ![Alacakaranlık](docs/gallery/dusk.jpg) | ![Kırağı](docs/gallery/frost.jpg) |
+
+</details>
+
+## Canlı çentik
+
+Codex, Antigravity ve Claude Code görevlerini takip et. Dönen halka çalışmanın sürdüğünü, yüzde ise kalan kullanım kotasını gösterir. Göreve tıklayarak ayrıntıları, parçaya tıklayarak müzik kontrollerini aç.
+
+| Görev ve müzik | Takvim ve anımsatıcılar |
+| :---: | :---: |
+| ![Çalışan Codex görevi ve çalan parça](docs/island-live.png) | ![Çentikte aylık takvim ve anımsatıcılar](docs/island-calendar.png) |
+
+Çentiksiz ekranlarda aynı araçlara menü çubuğundan ulaş. [Çentik ayarları](docs/kullanim.md#dockdock-island) · [Ajan bağlantıları](docs/kullanim.md#görevler-ve-kullanım-kotası)
+
+## Dock’u kullanırken
+
+- **Çalışma alanları** — Uygulama, klasör ve bağlantıları sabitle. ⌃⌥W ile günlük kullanım, iş ve kod düzenleri arasında geçiş yap.
+- **Canlı pencere önizlemeleri** — Bir uygulamanın üzerinde bekleyip açık pencerelerini izle. Pencereleri yan yana yerleştir veya ekrana sığdır.
 - **Müzik** — Apple Music ve Spotify’da parçayı değiştir, duraklat veya istediğin bölüme geç.
-- **Günlük araçlar** — Takvim, anımsatıcılar, Pomodoro, notlar, dosya rafı ve pano geçmişini Dock’tan aç.
-- **Widget’lar** — 26 hazır widget arasından seçim yap. Kendi kısayol grubunu, geri sayımını, dünya saatini veya sistem göstergeni oluştur.
-- **Görünüm** — 14 tema, özel simgeler ve üç farklı kart açılış stili arasından seçim yap.
+- **Kart açılışları** — Widget’ların ve pencere önizlemelerinin nasıl açılacağını seç.
 
-| Canlı çentik | Takvim |
-| --- | --- |
-| ![Görev ve çalan parça](docs/island-live.png) | ![Çentikte takvim ve anımsatıcılar](docs/island-calendar.png) |
+| Bitişik | Sıvı | Yüzen kart |
+| :---: | :---: | :---: |
+| ![Bitişik kart açılışı](docs/open-joined.gif) | ![Sıvı kart açılışı](docs/open-liquid.gif) | ![Yüzen kart açılışı](docs/open-floating.gif) |
 
 ## Kurulum
 
-macOS 14 veya üzeri ve Xcode 16 veya üzeri gerekir.
+DockDock, SwiftUI ve AppKit ile geliştirilen açık kaynaklı bir macOS uygulamasıdır. macOS’un kendi Dock ayarlarını değiştirmez. Kaynaktan derlemek için macOS 14 veya üzeri ve Xcode 16 veya üzeri gerekir.
 
 ```sh
 git clone https://github.com/erenergul/dockdock.git

@@ -1,25 +1,85 @@
-# DockDock
+<h1 align="center">DockDock</h1>
 
-[Türkçe](../README.md)
+<p align="center">Give each Mac display and workspace its own Dock.</p>
 
-DockDock is an open-source macOS dock built with SwiftUI and AppKit. Set up a different workspace for each display without changing the system Dock.
+![DockDock with the animated Pixel skyline](dockdock-pixel.gif)
 
-![DockDock in the Pixel theme](dockdock-pixel.gif)
+<p align="center">
+  <a href="../README.md">Türkçe</a> ·
+  <a href="#build">Build</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="https://github.com/erenergul/dockdock/archive/refs/heads/main.zip">Download source</a>
+</p>
 
-## Features
+## Widgets
 
-- Pin apps, folders, files and links to workspaces. Press Control–Option–W to switch between them.
-- See the task title and current track below the MacBook camera. An animated bar shows activity. When the task ends, the Island briefly shows its outcome. Use the menu bar on displays without a notch.
-- Track Codex, Antigravity and Claude Code tasks and remaining quotas when available.
-- Preview open windows, switch between them and snap them to either side of the screen.
-- Connect Apple Music or Spotify to control playback.
-- Access your calendar, reminders, notes, Pomodoro timer, file shelf and clipboard history.
-- Choose from 26 widgets or build custom shortcut groups, countdowns, world clocks and system monitors.
-- Customize each workspace with 14 themes, icon packs and three panel opening styles.
+Pick from 26 built-in widgets. Start a focus session, check the time in another city or see how much Codex quota remains.
+
+<p align="center">
+  <img src="gallery/focus.png" width="32%" alt="25-minute focus timer">
+  <img src="gallery/clock.png" width="32%" alt="World clocks for Istanbul, London, New York and Tokyo">
+  <img src="gallery/codex.png" width="32%" alt="Sample Codex tasks and remaining quota">
+</p>
+
+<p align="center">
+  <img src="gallery/water.png" width="32%" alt="Daily water tracker">
+  <img src="gallery/countdown.png" width="32%" alt="Custom deadline countdown">
+  <img src="gallery/color.png" width="32%" alt="HEX color picker">
+</p>
+
+**Build your own widget.** Group project files and links, count down to a deadline, add a world clock or track CPU and memory usage together.
+
+## Themes
+
+Choose a theme and icon pack for each workspace. Eight of the 14 themes include animated scenes. Compare them below using the same Dock layout.
+
+| Aurora | Blossom |
+| :---: | :---: |
+| ![Aurora](gallery/aurora.jpg) | ![Blossom](gallery/blossom.jpg) |
+| **Vinyl** | **Eclipse** |
+| ![Vinyl](gallery/studio.jpg) | ![Eclipse](gallery/eclipse.jpg) |
+
+<details>
+<summary>Show the other 10 themes</summary>
+
+| Kelp | Cinder |
+| :---: | :---: |
+| ![Kelp](gallery/kelp.jpg) | ![Cinder](gallery/cinder.jpg) |
+| **Pixel** | **Alpine** |
+| ![Pixel](gallery/pixel.jpg) | ![Alpine](gallery/alpine.jpg) |
+| **Glass** | **Midnight** |
+| ![Glass](gallery/glass.jpg) | ![Midnight](gallery/black.jpg) |
+| **Lagoon** | **Coral** |
+| ![Lagoon](gallery/lagoon.jpg) | ![Coral](gallery/coral.jpg) |
+| **Twilight** | **Frost** |
+| ![Twilight](gallery/dusk.jpg) | ![Frost](gallery/frost.jpg) |
+
+</details>
+
+## DockDock Island
+
+Track tasks from Codex, Antigravity and Claude Code. The spinner indicates activity and the percentage shows remaining quota when available. Click the task for details or the current track for playback controls.
+
+| Task and music | Calendar and reminders |
+| :---: | :---: |
+| ![Running task and current track](island-live.png) | ![Monthly calendar and reminders](island-calendar.png) |
+
+On displays without a notch, open the same tools from the menu bar.
+
+## Using the Dock
+
+- **Workspaces** — Pin apps, folders, files and links. Press Control–Option–W to switch layouts.
+- **Live previews** — Hover over an app to see its open windows, switch between them or snap them to either side of the screen.
+- **Music** — Skip tracks, pause or seek in Apple Music and Spotify.
+- **Panel animations** — Pick an opening style for widgets and window previews.
+
+| Joined | Liquid | Floating |
+| :---: | :---: | :---: |
+| ![Joined panel](open-joined.gif) | ![Liquid panel](open-liquid.gif) | ![Floating panel](open-floating.gif) |
 
 ## Build
 
-Requires macOS 14 or later and Xcode 16 or later.
+DockDock is an open-source macOS app built with SwiftUI and AppKit. It leaves the system Dock settings unchanged. Building from source requires macOS 14 or later and Xcode 16 or later.
 
 ```sh
 git clone https://github.com/erenergul/dockdock.git
