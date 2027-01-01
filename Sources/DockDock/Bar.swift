@@ -310,6 +310,7 @@ struct DockBar: View {
                 .frame(height: h).padding(.horizontal, 7).offset(y: 2 - h)
             }
         }
+        .environment(\.dockTransparency, space.transparency)
         .environment(\.colorScheme, space.theme == .frost ? .light : .dark)
         .onHover { if !$0 { hover = nil } }
     }

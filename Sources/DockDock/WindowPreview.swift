@@ -121,7 +121,7 @@ final class PreviewFrames: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     @MainActor
-    func play(_ filter: SCContentFilter, frame: CGRect, update: (CGImage?) -> Void) async throws {
+    func play(_ filter: SCContentFilter, frame: CGRect, update: @escaping (CGImage?) -> Void) async throws {
         let stream = SCStream(
             filter: filter, configuration: PreviewCapture.settings(for: frame, live: true),
             delegate: self)
@@ -135,7 +135,22 @@ final class PreviewFrames: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         try await stream.startCapture()
         try Task.checkCancellation()
+        // A stream can start successfully but deliver no frames when several
+        // windows open together. Sample the same window until its stream responds.
+        let startup = Task { @MainActor in
+            try await Task.sleep(for: .milliseconds(120))
+            let settings = PreviewCapture.settings(for: frame, live: false)
+            while !Task.isCancelled, CGPreflightScreenCaptureAccess() {
+                let still = try? await SCScreenshotManager.captureImage(
+                    contentFilter: filter, configuration: settings)
+                try Task.checkCancellation()
+                update(still)
+                try await Task.sleep(for: .milliseconds(still == nil ? 750 : 250))
+            }
+        }
+        defer { startup.cancel() }
         for await image in frames {
+            startup.cancel()
             try Task.checkCancellation()
             update(image)
         }
@@ -192,8 +207,8 @@ final class WindowFeed: ObservableObject {
             let filter = SCContentFilter(desktopIndependentWindow: source)
             if requested == .live {
                 do {
-                    try await PreviewFrames().play(filter, frame: source.frame) { frame in
-                        guard !Task.isCancelled, let self else { return }
+                    try await PreviewFrames().play(filter, frame: source.frame) { [weak self] frame in
+                        guard !Task.isCancelled, let self, self.mode == requested else { return }
                         self.image = frame
                         if self.playing != (frame != nil) { self.playing = frame != nil }
                     }
@@ -211,15 +226,16 @@ final class WindowFeed: ObservableObject {
         }
     }
 
-    static func prepare(_ cards: [WindowCard], columns: Int) async throws {
+    static func prepare(
+        _ cards: [WindowCard], columns: Int, mode: PreviewMode = .live,
+        reveal: ContinuousClock.Instant = .now
+    ) async throws {
         try Task.checkCancellation()
         let feeds = cards.prefix(min(columns, 4)).map(\.feed)
-        let deadline = ContinuousClock.now + .milliseconds(180)
-        for feed in feeds { feed.setMode(.live) }
+        for feed in feeds { feed.setMode(mode) }
         do {
-            while feeds.contains(where: { $0.image == nil && $0.source != nil }) && .now < deadline {
-                try await Task.sleep(for: .milliseconds(10))
-            }
+            // The entrance animation can run while the first frame arrives.
+            try await Task.sleep(until: reveal, clock: .continuous)
             try Task.checkCancellation()
         } catch {
             for feed in feeds { feed.setMode(.off) }

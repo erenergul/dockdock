@@ -270,6 +270,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     do {
                         try FileManager.default.createDirectory(
                             atPath: ".local", withIntermediateDirectories: true)
+                        if CommandLine.arguments.contains("--glass-demo") {
+                            store.config.active.widgets = [.focus, .clock, .quick]
+                            store.config.active.theme = .liquidGlass
+                            store.config.panelStyle = .liquid
+                            store.page = 2
+                            for level in [0.18, 0.68, 0.92] {
+                                store.config.active.transparency = level
+                                try await save(settings, "glass-settings-\(Int(level*100))")
+                                try await save(panel, "glass-bar-\(Int(level*100))")
+                            }
+                            store.toggleCard(.focus)
+                            try await Task.sleep(for: .milliseconds(500))
+                            guard let card = store.cards.window else { throw PreviewFailure.render }
+                            try await save(card, "glass-focus")
+                            print("Glass slider and panel verified")
+                            NSApp.terminate(nil)
+                            return
+                        }
                         if CommandLine.arguments.contains("--island") {
                             try await verifyIsland(save: save)
                             NSApp.terminate(nil)
@@ -387,8 +405,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             store.config.hoverMode = .live
                             store.config.switcherMode = .live
                             store.config.active.widgets = [.windows]
+                            let started = ContinuousClock.now
                             store.peek.enter(Pin.file(Bundle.main.bundleURL), store: store)
-                            try await Task.sleep(for: .milliseconds(950))
+                            while store.peek.testPanel == nil && ContinuousClock.now - started < .seconds(2) {
+                                try await Task.sleep(for: .milliseconds(5))
+                            }
+                            print("Hover panel visible after", ContinuousClock.now - started)
                             guard let hover = store.peek.testPanel else { throw PreviewFailure.render }
                             try await save(hover, "peek-before")
                             store.page = 2
@@ -786,7 +808,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func refresh(_ notification: Notification) {
         if notification.name == NSWorkspace.didTerminateApplicationNotification,
-            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        {
             AppIconClick.forget(app)
         }
         if notification.name == NSWorkspace.activeSpaceDidChangeNotification
@@ -957,10 +980,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     extension AppDelegate {
         private func verifyIsland(save: @MainActor (NSWindow, String) async throws -> Void) async throws {
             guard let island, let window = island.testWindow else { throw PreviewFailure.render }
+            if island.testHasCamera {
+                island.tick()
+                island.collapse(immediate: true)
+                try await save(window, "island-idle")
+                guard island.testMode == .idle else {
+                    print("Idle mode", island.testMode)
+                    throw PreviewFailure.render
+                }
+            }
             store.config.islandLive = false
             store.assistantMonitor.demo()
             store.toggleFocus()
             island.tick()
+            island.collapse(immediate: true)
             let compact = window.frame
             let band = compact.height - 16
             try await save(window, "island-compact")
@@ -1077,7 +1110,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 island.show(.notes)
                 try await Task.sleep(for: .milliseconds(470))
                 guard island.testMode == .open, island.testPage == .notes,
-                    window.frame.maxY == compact.maxY, window.frame.height > 300 else {
+                    window.frame.maxY == compact.maxY, window.frame.height > 300
+                else {
                     throw PreviewFailure.render
                 }
                 island.collapse(immediate: true)
@@ -1091,8 +1125,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard island.testMode == .open else { throw PreviewFailure.render }
                 island.collapse(immediate: true)
                 print("Centre, right wing, handle and rapid reopen verified")
-                store.assistantMonitor.demoTask()
                 store.config.islandLive = true
+                island.tick()
+                try await save(window, "island-split")
+                guard island.testMode == .live(.split) else { throw PreviewFailure.render }
+                let pairWidth = window.frame.width
+                try await click(pairWidth * 0.25, band + 19)
+                guard island.testAgent == .codex && island.testMode == .open else {
+                    throw PreviewFailure.render
+                }
+                island.collapse(immediate: true)
+                try await click(pairWidth * 0.75, band + 19)
+                guard island.testAgent == .antigravity && island.testMode == .open else {
+                    throw PreviewFailure.render
+                }
+                island.collapse(immediate: true)
+                print("Split targets verified")
+                store.assistantMonitor.demoTask()
                 island.tick()
                 try await save(window, "island-live-task")
                 try await save(window, "island-live-motion")
@@ -1131,25 +1180,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 store.media.playing = false
                 island.tick()
                 try await Task.sleep(for: .milliseconds(470))
-                guard island.testMode == .live(.tasks), window.frame.height == band + IslandRows.taskHeight else {
+                guard island.testMode == .live(.tasks), window.frame.height == band + IslandRows.taskHeight
+                else {
                     throw PreviewFailure.render
                 }
                 for outcome in [AgentOutcome.failed, .cancelled] {
                     store.assistantMonitor.demoFinish(outcome)
                     island.tick()
                     try await save(window, "island-" + outcome.rawValue)
-                    guard island.testCompletion?.finish.outcome == outcome else { throw PreviewFailure.render }
+                    guard island.testCompletion?.finish.outcome == outcome else {
+                        throw PreviewFailure.render
+                    }
                     store.assistantMonitor.demoTask()
                 }
                 store.assistantMonitor.demoFinish(.finished)
                 island.tick()
                 try await save(window, "island-finished")
-                guard island.testCompletion?.finish.outcome == .finished, island.testMode == .live(.tasks) else {
+                guard island.testCompletion?.finish.outcome == .finished, island.testMode == .live(.tasks)
+                else {
                     throw PreviewFailure.render
                 }
                 store.config.islandPrivate = true
                 try await save(window, "island-finished-private")
                 store.config.islandPrivate = false
+                store.assistantMonitor.demoPartner()
+                island.tick()
+                try await save(window, "island-split-result")
+                guard island.testMode == .live(.split) else { throw PreviewFailure.render }
                 store.assistantMonitor.clearDemo()
                 island.tick()
                 guard island.testMode == .live(.tasks) else { throw PreviewFailure.render }

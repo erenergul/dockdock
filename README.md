@@ -33,7 +33,16 @@
 
 ## Temalar
 
-Her çalışma alanına ayrı bir tema ve simge paketi seç. 14 temanın sekizinde hareketli sahneler var.
+Her çalışma alanına ayrı bir tema ve simge paketi seç. 15 temanın sekizinde hareketli sahneler var.
+
+**Liquid Glass** temasında Dock ve açılan panellerin şeffaflığını ayarla. Simgeler ve yazılar net kalır.
+
+<details>
+<summary>Şeffaflık ayarını göster</summary>
+
+![Liquid Glass temasında yüzde 68 şeffaflık](docs/gallery/liquid-glass.png)
+
+</details>
 
 | Kutup Işıkları | Sakura |
 | :---: | :---: |
@@ -61,6 +70,10 @@ Her çalışma alanına ayrı bir tema ve simge paketi seç. 14 temanın sekizin
 ## Canlı çentik
 
 Codex, Antigravity ve Claude Code görevlerini takip et. Dönen halka çalışmanın sürdüğünü, yüzde ise kalan kullanım kotasını gösterir. Göreve tıklayarak ayrıntıları, parçaya tıklayarak müzik kontrollerini aç.
+
+İki ajan aynı anda çalışırken görevleri yan yana görünür. Her birinin kendi rengi, kotası ve hareketli çubuğu vardır. Ayrıntılar için ilgili tarafa tıkla.
+
+![Codex ve Antigravity görevleri yan yana](docs/island-split.png)
 
 | Görev ve müzik | Takvim ve anımsatıcılar |
 | :---: | :---: |

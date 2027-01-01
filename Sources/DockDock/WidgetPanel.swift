@@ -131,6 +131,7 @@ private struct PanelMotion: ViewModifier {
     var theme: Theme = .glass
     var miniature = false
     var sample: Double?
+    var hover = false
     @Environment(\.accessibilityReduceMotion) var reduced
     func body(content: Content) -> some View {
         let phase = sample ?? (expanded ? 1.0 : 0.0)
@@ -146,7 +147,10 @@ private struct PanelMotion: ViewModifier {
                     ExpansionFrame(phase: phase, style: style, anchor: anchor, reduced: still))
             }
         }
-        .animation(still ? .linear(duration: 0.09) : style.motion(opening: expanded), value: expanded)
+        .animation(
+            still
+                ? .linear(duration: 0.09)
+                : style.motion(opening: expanded).speed(hover && expanded ? 1.6 : 1), value: expanded)
     }
 }
 
@@ -271,6 +275,7 @@ struct PanelChrome: ViewModifier {
     @ObservedObject var expansion: Expansion
     let style: PanelStyle
     let theme: Theme
+    var hover = false
     func body(content: Content) -> some View {
         let edge = expansion.edge
         let joined = style != .floating
@@ -279,7 +284,11 @@ struct PanelChrome: ViewModifier {
             .padding(edge == .bottom ? .horizontal : .vertical, joined ? 12 : 0)
             .background {
                 if style != .liquid {
-                    Surface(theme: theme, radius: 0).padding(-4).clipShape(shape)
+                    if theme == .liquidGlass {
+                        GlassPane(shape: shape, panel: true)
+                    } else {
+                        Surface(theme: theme, radius: 0).padding(-4).clipShape(shape)
+                    }
                     shape.stroke(theme.ink.opacity(0.18), lineWidth: 1)
                 }
             }
@@ -288,7 +297,7 @@ struct PanelChrome: ViewModifier {
                 PanelMotion(
                     style: style, anchor: expansion.anchor, expanded: expansion.open,
                     edge: edge, span: expansion.sourceSpan, join: expansion.join,
-                    theme: theme, sample: expansion.sample)
+                    theme: theme, sample: expansion.sample, hover: hover)
             ).fixedSize()
     }
 }
@@ -302,6 +311,7 @@ private struct CardRoot: View {
     var body: some View {
         Details(store: store, widget: widget)
             .modifier(PanelChrome(expansion: expansion, style: style, theme: store.config.active.theme))
+            .environment(\.dockTransparency, store.config.active.transparency)
             .background {
                 GeometryReader { proxy in
                     Color.clear

@@ -1,18 +1,23 @@
 import SwiftUI
 
 enum IslandRows: Equatable {
-    case tasks, music, both
+    case tasks, music, both, split, splitMusic
+    var paired: Bool { self == .split || self == .splitMusic }
+    var hasMusic: Bool { self == .music || self == .both || self == .splitMusic }
 
     static let taskHeight: CGFloat = 42
     var height: CGFloat {
         switch self {
-        case .tasks: Self.taskHeight
-        case .both: Self.taskHeight + 60
+        case .tasks, .split: Self.taskHeight
+        case .both, .splitMusic: Self.taskHeight + 60
         case .music: 63
         }
     }
-    static func mode(camera: Bool, enabled: Bool, tasks: Int, playing: Bool) -> IslandMode {
+    static func mode(camera: Bool, enabled: Bool, tasks: Int, playing: Bool, paired: Bool = false)
+        -> IslandMode
+    {
         guard camera, enabled else { return .compact }
+        if paired { return .live(playing ? .splitMusic : .split) }
         if tasks > 0 { return .live(playing ? .both : .tasks) }
         return playing ? .live(.music) : .compact
     }
@@ -42,6 +47,20 @@ struct IslandTaskLine: Equatable {
     let agent: Widget
     let title: String?
     var outcome: AgentOutcome?
+    static func columns(
+        _ reports: [Widget: AssistantReport], completions: [Widget: IslandCompletion],
+        index: Int, hidden: Bool
+    ) -> [Self] {
+        let lines = IslandPage.agents.compactMap { agent -> Self? in
+            if let event = completions[agent] { return event.line(hidden: hidden) }
+            guard let tasks = reports[agent]?.tasks, !tasks.isEmpty else { return nil }
+            return Self(agent: agent, title: hidden ? nil : tasks[max(0, index) % tasks.count])
+        }
+        guard lines.count > 2 else { return lines }
+        let start = max(0, index) % lines.count
+        return [lines[start], lines[(start + 1) % lines.count]]
+    }
+
     static func selected(_ reports: [Widget: AssistantReport], index: Int, hideTitles: Bool) -> Self? {
         var offset = max(0, index)
         for agent in IslandPage.agents {
@@ -297,6 +316,7 @@ private struct TaskSpinner: View {
 private struct TaskLoadingBar: View {
     let color: Color
     let outcome: AgentOutcome?
+    var phaseOffset: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
@@ -308,11 +328,12 @@ private struct TaskLoadingBar: View {
                 } else {
                     TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduced)) { tick in
                         let phase =
-                            tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.65)
+                            (tick.date.timeIntervalSinceReferenceDate + phaseOffset)
+                            .truncatingRemainder(dividingBy: 1.65)
                             / 1.65
                         let width = bounds.size.width
                         LinearGradient(
-                            colors: [.clear, color, .white, .cyan, .clear],
+                            colors: [.clear, color, .white, color, .clear],
                             startPoint: .leading, endPoint: .trailing
                         )
                         .frame(width: width * 0.62)
@@ -330,6 +351,7 @@ private struct TaskLoadingBar: View {
 struct IslandTaskGlass: View {
     let shape: IslandContour
     let tint: Color
+    var trailingTint: Color?
     @Environment(\.accessibilityReduceTransparency) private var solid
 
     var body: some View {
@@ -349,14 +371,83 @@ struct IslandTaskGlass: View {
                 LinearGradient(
                     colors: [.black, .black.opacity(0.95), .black.opacity(0.55)],
                     startPoint: .top, endPoint: .bottom)
-                EllipticalGradient(
-                    colors: [tint.opacity(0.23), .clear], center: .bottom,
-                    startRadiusFraction: 0, endRadiusFraction: 0.65)
+                if let trailingTint {
+                    LinearGradient(colors: [tint, trailingTint], startPoint: .leading, endPoint: .trailing)
+                        .opacity(0.26).mask(
+                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+                } else {
+                    EllipticalGradient(
+                        colors: [tint.opacity(0.23), .clear], center: .bottom,
+                        startRadiusFraction: 0, endRadiusFraction: 0.65)
+                }
                 shape.stroke(
                     LinearGradient(
                         colors: [.clear, tint.opacity(0.18), .white.opacity(0.48)],
                         startPoint: .top, endPoint: .bottom), lineWidth: 1)
             }
+        }
+    }
+}
+
+struct SplitTaskStrip: View {
+    let lines: [IslandTaskLine]
+    let reports: [Widget: AssistantReport]
+    let layout: IslandGeometry
+    let open: (Widget) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(lines, id: \.agent) { line in
+                let left = line.agent == lines.first?.agent
+                let color = line.outcome?.tint ?? line.agent.accent
+                let quota = reports[line.agent]?.islandQuota(at: .now)
+                let status = line.outcome?.label ?? tr("Çalışıyor", "Working", "En curso")
+                Button {
+                    open(line.agent)
+                } label: {
+                    VStack(spacing: 0) {
+                        HStack(spacing: 5) {
+                            Image(systemName: line.agent.symbol)
+                            Text(line.agent.title)
+                            if let result = line.outcome {
+                                Label(result.label, systemImage: result.symbol)
+                            } else {
+                                if let quota {
+                                    Text(quota.percent).monospacedDigit()
+                                        .foregroundStyle(quota.remaining < 15 ? Color.orange : color)
+                                        .padding(.horizontal, 5).padding(.vertical, 2)
+                                        .background(color.opacity(0.16), in: Capsule())
+                                }
+                                TaskSpinner(color: color)
+                            }
+                        }
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
+                        .lineLimit(1).minimumScaleFactor(0.78)
+                        .frame(maxWidth: .infinity).frame(height: layout.band)
+                        .padding(left ? .trailing : .leading, layout.cutout / 2)
+                        .padding(left ? .leading : .trailing, 12)
+                        VStack(spacing: 7) {
+                            Text(line.title ?? tr("Görev adı gizli", "Task hidden", "Tarea oculta"))
+                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                                .lineLimit(1).minimumScaleFactor(0.88)
+                                .frame(maxWidth: .infinity).frame(height: 18)
+                            TaskLoadingBar(color: color, outcome: line.outcome, phaseOffset: left ? 0 : 0.68)
+                                .frame(height: 3).padding(.horizontal, 5)
+                        }
+                        .padding(.horizontal, 17).padding(left ? .leading : .trailing, 12)
+                        .padding(.top, 1).frame(height: IslandRows.taskHeight, alignment: .top)
+                    }.frame(maxWidth: .infinity).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(IslandPage.tasks.title)
+                .help(
+                    [line.agent.title, status, line.title, quota.map { $0.period + " · " + $0.percent }]
+                        .compactMap { $0 }.joined(separator: " · "))
+            }
+        }
+        .overlay(alignment: .bottom) {
+            Capsule().fill(.white.opacity(0.18)).frame(width: 1, height: 24)
+                .padding(.bottom, 13).allowsHitTesting(false)
         }
     }
 }

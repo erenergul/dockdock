@@ -9,7 +9,8 @@ func tr(_ turkish: String, _ english: String, _ spanish: String) -> String {
 }
 
 enum Theme: String, Codable, CaseIterable {
-    case glass, black, aurora, blossom, pixel, studio, dusk, lagoon, coral, frost, kelp, cinder, eclipse,
+    case glass, liquidGlass, black, aurora, blossom, pixel, studio, dusk, lagoon, coral, frost, kelp, cinder,
+        eclipse,
         alpine
     var title: String {
         switch self {
@@ -17,6 +18,7 @@ enum Theme: String, Codable, CaseIterable {
         case .cinder: tr("Köz", "Cinder", "Brasas")
         case .eclipse: tr("Tutulma", "Eclipse", "Eclipse")
         case .alpine: tr("Zirve", "Alpine", "Cumbre")
+        case .liquidGlass: "Liquid Glass"
         case .glass: tr("Cam", "Glass", "Cristal")
         case .black: tr("Gece", "Midnight", "Medianoche")
         case .aurora: tr("Kutup Işıkları", "Aurora", "Aurora")
@@ -184,6 +186,11 @@ struct Space: Codable, Identifiable, Equatable {
     var name: String
     var symbol: String
     var theme: Theme
+    var glassTransparency: Double?
+    var transparency: Double {
+        get { min(1, max(0, glassTransparency ?? 0.68)) }
+        set { glassTransparency = min(1, max(0, newValue)) }
+    }
     var pins: [Pin] = []
     var widgets: [Widget] = [.clock]
     var size: Double = 48
@@ -395,6 +402,7 @@ struct Configuration: Codable, Equatable {
             if let files = config.spaces[i].shelf {
                 config.spaces[i].shelf = FileShelf.normalized(files)
             }
+            if let level = config.spaces[i].glassTransparency { config.spaces[i].transparency = level }
             config.spaces[i].size = min(68, max(32, config.spaces[i].size))
         }
         if config.generation == nil {

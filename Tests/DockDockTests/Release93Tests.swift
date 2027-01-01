@@ -219,7 +219,7 @@ final class Release93Tests: XCTestCase {
         XCTAssertEqual(profile.meals, 5)
         XCTAssertEqual(
             try JSONDecoder().decode(PetProgress.self, from: JSONEncoder().encode(profile)), profile)
-        XCTAssertEqual(Theme.allCases.count, 14)
+        XCTAssertEqual(Theme.allCases.count, 15)
         XCTAssertEqual(Theme.allCases.filter(\.illustrated).count, 8)
     }
     func testLocalUpgradeReadOnly() throws {

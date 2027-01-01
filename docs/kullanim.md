@@ -12,14 +12,14 @@
 - Uygulama simgesine sağ tıklayarak sabitlemeyi kaldırabilir, çalışan uygulamayı gizleyebilir veya kapatabilirsin. Sabitlemeyi kaldırmak diskte dosya silmez. Açık uygulamalar ayrı grupta görünebilir.
 - **Tam ekranda DockDock’u gizle** varsayılan olarak açıktır. Tam ekrana geçtiğinde o ekrandaki panel ve çentik gizlenir. Çıktığında masaüstü için seçtiğin görünürlük ayarı yeniden geçerli olur. Otomatik gizleme ayrı bir ayardır ve varsayılan olarak kapalıdır.
 - Paneldeki ince ayırıcıları sürükleyerek simgeleri boyutlandır. Sağ tık menüsüyle konumu, büyütmeyi ve otomatik gizlemeyi ayarla. Panel sığmadığında önce simgeler küçülür, sonra kaydırma devreye girer.
-- **Temalar** bölümünde alan başına 14 görünümden birini seç. Piksel ve Plak temalarında bazı uygulamalar için özel çizimler bulunur. Diğer uygulamalar kendi simgelerini kullanır.
+- **Temalar** bölümünde alan başına 15 görünümden birini seç. **Liquid Glass** seçiliyken üstteki **Şeffaflık** sürgüsü Dock ve panellerin arka planını değiştirir. Her çalışma alanı kendi ayarını hatırlar. macOS’ta saydamlığı azaltma açıkken arka plan opak kalır. Piksel ve Plak temalarında bazı uygulamalar için özel çizimler bulunur. Diğer uygulamalar kendi simgelerini kullanır.
 - **Ayarlar** tüm alanların ekranını, kenarını, boşluğunu ve büyütmesini yönetir. Otomatik gizlemede imleci seçilen kenarın ortasına götür. Tek ekranı veya her ekranda ayrı bir paneli seçebilirsin. macOS Dock’unu otomatik gizlemek için aynı sayfadaki sistem ayarları bağlantısını kullanabilirsin.
 
 ![DockDock widget galerisi](dockdock.png)
 
 ## DockDock Island
 
-- **Görevler** · Etkin çalışma alanında ilgili ajan kartını aç. Codex, Antigravity ve isteğe bağlı Claude Code bağlantısının sunduğu başlıklar gösterilir. Birden fazla görev varsa sıra 15 saniyede bir değişir. Ekran paylaşmadan önce **Ayarlar → DockDock Island → Çentikte görev adlarını gizle** seçeneğini kullan.
+- **Görevler** · Etkin çalışma alanında ilgili ajan kartını aç. Codex, Antigravity ve isteğe bağlı Claude Code bağlantısının sunduğu başlıklar gösterilir. İki ajan çalışırken görevleri yan yana görünür. Ayrıntılar için ilgili tarafa tıkla. Otomatik geçiş açıksa aynı ajanın görevleri veya ikiden fazla ajanın gösterim sırası 15 saniyede bir değişir. Çentik boşken küçülür. Ekran paylaşmadan önce **Ayarlar → DockDock Island → Çentikte görev adlarını gizle** seçeneğini kullan.
 - **Görev durumu** · Dönen halka ve hareketli çubuk çalışmanın sürdüğünü gösterir. Ajan adının yanındaki yüzde, 5 saatlik kullanım kotasından kalan paydır. Kota %15’in altına inince turuncuya döner. Son ölçüm 15 dakikadan eskiyse veya kota süresi dolduysa yüzde gizlenir. Yenilenme saatini görmek için imleci görevin üzerinde beklet. Çentik bildirimleri açıksa sonuç yaklaşık 6 saniye görünür. Yeşil **Bitti**, kırmızı **Hata**, turuncu **İptal edildi** anlamına gelir. Başlığa tıklayarak görevleri açabilirsin.
 - **Müzik** · Müzik sekmesinden Music veya Spotify’ı bir kez seç. macOS isterse Otomasyon iznini onayla. Oynatıcı seçimi yeniden başlatmada hatırlanır. Parça duraklatıldığında satır kapanır. Bağlantıyı keserek seçimi kaldırabilirsin.
 - **Kamera** · İmleç fiziksel kamera alanında görünmeyebilir. Çentik boşken kameranın hemen altındaki çizgiye tıkla. Görev veya müzik varsa görünen satırı seç. Menü çubuğundan **Çentiği aç** komutu da kullanılabilir.
@@ -28,6 +28,8 @@
 | Çalışan görev | Tamamlanan görev |
 | --- | --- |
 | ![Çalışan Codex görevi](island-live-task.png) | ![Tamamlanan Codex görevi](island-finished.png) |
+
+![İki ajanın görevleri ve kalan kotaları](island-split.png)
 
 Çentiği açtıktan sonra iğneyle paneli sabitleyebilir, oklarla menü çubuğuna küçültebilirsin. Geri dönmek için DockDock menüsünden **Çentiğe geri getir** seçeneğini kullan. **Ayarlar → DockDock Island** bölümünde sekmelerin sırasını ve imleçle açılma davranışını değiştirebilirsin.
 

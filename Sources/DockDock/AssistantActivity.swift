@@ -465,6 +465,9 @@ extension Store {
             reports = [.codex: AssistantReport(tasks: ["Takvim görünümünü düzenle"],
                 limits: [limit].compactMap { $0 }, sampled: now, activeIDs: ["demo"])]
         }
+        func demoPartner() {
+            reports[.antigravity] = AssistantReport(tasks: ["Widget tasarımı"])
+        }
         func demoFinish(_ outcome: AgentOutcome) {
             guard var report = reports[.codex] else { return }
             let snapshot = AssistantReport(tasks: [], ended: ["demo": outcome])

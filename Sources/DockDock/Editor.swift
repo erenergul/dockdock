@@ -330,7 +330,8 @@ struct Editor: View {
                                     widget: widget, size: 43, vertical: false, theme: space.theme,
                                     store: store
                                 )
-                                .background(Surface(theme: space.theme, radius: 12)).shadow(
+                                .background(Surface(theme: space.theme, radius: 12))
+                                .environment(\.dockTransparency, space.transparency).shadow(
                                     color: .black.opacity(0.22), radius: 6, y: 4)
                             }.frame(height: 76)
                             HStack {
@@ -366,6 +367,17 @@ struct Editor: View {
 
     private var appearance: some View {
         VStack(alignment: .leading, spacing: 18) {
+            if space.theme == .liquidGlass {
+                HStack(spacing: 12) {
+                    Label(
+                        tr("Şeffaflık", "Transparency", "Transparencia"),
+                        systemImage: "circle.lefthalf.filled")
+                    Slider(value: $store.config.active.transparency, in: 0...1)
+                        .accessibilityLabel(tr("Şeffaflık", "Transparency", "Transparencia"))
+                    Text(space.transparency, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit().frame(width: 55, alignment: .trailing)
+                }.padding(14).background(Color.panel, in: RoundedRectangle(cornerRadius: 12))
+            }
             IconOptions(store: store)
             CompanionOptions(store: store)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 154), spacing: 16)], spacing: 16) {
@@ -387,6 +399,7 @@ struct Editor: View {
                                         widget: .clock, size: 25, vertical: false, theme: theme,
                                         store: store)
                                 }.padding(5).background(Surface(theme: theme, radius: 10))
+                                    .environment(\.dockTransparency, space.transparency)
                                     .overlay(alignment: .top) {
                                         if theme.illustrated {
                                             let h = theme.height(icon: 25)
@@ -537,11 +550,13 @@ struct Editor: View {
                     "Simgeye tekrar tıklayınca etkin pencereyi küçült",
                     "Click the icon again to minimize the active window",
                     "Volver a pulsar el icono para minimizar la ventana activa"),
-                isOn: $store.config.hideFrontOnClick.defaultTrue)
-            .help(tr(
-                "Erişilebilirlik izni yoksa uygulama gizlenir. Simgeye tekrar tıklayarak geri getir.",
-                "Without Accessibility access, the app is hidden. Click again to bring it back.",
-                "Sin acceso a Accesibilidad, se oculta la app. Vuelve a pulsar para mostrarla."))
+                isOn: $store.config.hideFrontOnClick.defaultTrue
+            )
+            .help(
+                tr(
+                    "Erişilebilirlik izni yoksa uygulama gizlenir. Simgeye tekrar tıklayarak geri getir.",
+                    "Without Accessibility access, the app is hidden. Click again to bring it back.",
+                    "Sin acceso a Accesibilidad, se oculta la app. Vuelve a pulsar para mostrarla."))
             Toggle(
                 tr("Simge adlarını göster", "Show icon labels", "Mostrar etiquetas"),
                 isOn: $store.config.hoverTitles.defaultTrue)

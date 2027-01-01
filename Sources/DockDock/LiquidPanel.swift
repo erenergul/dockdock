@@ -265,6 +265,8 @@ private struct LiquidSurface: View {
         switch theme {
         case .black:
             Color(hex: 0x060608)
+        case .liquidGlass:
+            GlassPane(shape: Rectangle(), panel: true)
         case .glass, .frost:
             Backdrop()
             (theme == .glass ? Color.black.opacity(0.34) : Color.white.opacity(0.76))

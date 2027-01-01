@@ -18,6 +18,7 @@ extension Theme {
         case .cinder: values = [0x461b12, 0xd75929, 0xffde91, 0xb14924, 0x753526, 0x2d1512, 0xffba73]
         case .eclipse: values = [0x0b092a, 0x6345b7, 0xffad74, 0x39245a, 0x282152, 0x100e23, 0xd3afff]
         case .alpine: values = [0x14263e, 0x54888e, 0xffeec1, 0x366374, 0x244956, 0x132237, 0x9ee7ef]
+        case .liquidGlass: values = [0x132438, 0x438bad, 0xffbd92, 0x60699a, 0x355170, 0x101c33, 0x94eaff]
         case .glass: values = [0x183655, 0x5c9bbd, 0xffc78a, 0x558aa8, 0x2a5573, 0x142639, 0x95dcff]
         case .black: values = [0x111023, 0x535875, 0xffaf83, 0x555773, 0x242536, 0x060609, 0xa6c9ff]
         case .aurora: values = [0x030c20, 0x153762, 0x47e6cf, 0x245868, 0x153249, 0x0c2033, 0x66f6ca]
@@ -35,6 +36,7 @@ extension Theme {
     var cardInk: Color { self == .studio ? palette[5] : ink }
     var card: Color {
         switch self {
+        case .liquidGlass: Color.black.opacity(0.28)
         case .studio: Color(hex: 0xffe8bd)
         case .aurora: Color(hex: 0x225060).opacity(0.8)
         case .blossom: Color(hex: 0xffc3dc).opacity(0.17)
@@ -123,6 +125,48 @@ struct Landscape: View {
     }
 }
 
+private struct TransparencyKey: EnvironmentKey {
+    static let defaultValue = 0.68
+}
+
+extension EnvironmentValues {
+    var dockTransparency: Double {
+        get { self[TransparencyKey.self] }
+        set { self[TransparencyKey.self] = newValue }
+    }
+}
+
+// Adjust the material only. The foreground, hit targets and running indicators stay opaque.
+struct GlassPane<S: Shape>: View {
+    let shape: S
+    var panel = false
+    @Environment(\.dockTransparency) private var transparency
+    @Environment(\.accessibilityReduceTransparency) private var solid
+
+    var body: some View {
+        let level = solid ? 0 : transparency * (panel ? 0.72 : 1)
+        ZStack {
+            if level > 0 {
+                #if compiler(>=6.2)
+                    if #available(macOS 26.0, *) {
+                        Color.clear.glassEffect(.clear, in: shape).opacity(1 - 0.54 * level)
+                    } else {
+                        Backdrop().clipShape(shape).opacity(1 - 0.68 * level)
+                    }
+                #else
+                    Backdrop().clipShape(shape).opacity(1 - 0.68 * level)
+                #endif
+            }
+            shape.fill(Color(hex: 0x101827).opacity(1 - level))
+            shape.fill(
+                LinearGradient(
+                    colors: [.white.opacity(0.19), .cyan.opacity(0.03), .clear, .white.opacity(0.08)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 struct Surface: View {
     let theme: Theme
     let radius: Double
@@ -131,6 +175,8 @@ struct Surface: View {
         let shape = RoundedRectangle(cornerRadius: theme == .pixel ? 8 : radius, style: .continuous)
         ZStack {
             switch theme {
+            case .liquidGlass:
+                GlassPane(shape: shape)
             case .glass, .frost:
                 Backdrop().clipShape(shape)
                 shape.fill(theme == .glass ? .black.opacity(0.34) : .white.opacity(0.76))

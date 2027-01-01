@@ -111,12 +111,11 @@ struct IslandSurface: View {
         media = store.media
     }
     private var count: Int { IslandPage.taskCount(monitor.reports) }
-    private var task: IslandTaskLine? {
-        guard state.showingTask else { return nil }
-        let hidden = store.config.islandPrivate == true
-        return state.completion?.line(hidden: hidden)
-            ?? IslandTaskLine.selected(
-                monitor.reports, index: count > state.taskIndex ? state.taskIndex : 0, hideTitles: hidden)
+    private var lines: [IslandTaskLine] {
+        guard state.showingTask else { return [] }
+        return IslandTaskLine.columns(
+            monitor.reports, completions: state.completions,
+            index: state.taskIndex, hidden: store.config.islandPrivate == true)
     }
     private var files: Int { store.config.active.shelf?.count ?? 0 }
     private var tint: Color {
@@ -128,18 +127,30 @@ struct IslandSurface: View {
         let size = layout.frame(state.mode).size
         let shape = IslandContour(camera: layout.hasCamera, size: size)
         let full = layout.frame(.open).size
+        let columns = lines
+        let split = state.split && columns.count == 2
+        let second = split ? columns[1] : nil
         GeometryReader { bounds in
             ZStack(alignment: .top) {
-                if let task {
-                    IslandTaskGlass(shape: shape, tint: task.outcome?.tint ?? task.agent.accent)
-                        .frame(width: size.width, height: size.height)
-                        .allowsHitTesting(false)
+                if let task = columns.first {
+                    IslandTaskGlass(
+                        shape: shape, tint: task.outcome?.tint ?? task.agent.accent,
+                        trailingTint: second?.outcome?.tint ?? second?.agent.accent
+                    )
+                    .frame(width: size.width, height: size.height)
+                    .allowsHitTesting(false)
                 } else {
                     Color.black
                 }
                 if !state.mode.expanded {
                     VStack(spacing: 0) {
-                        if let task {
+                        if split {
+                            SplitTaskStrip(
+                                lines: columns, reports: monitor.reports, layout: layout,
+                                open: { state.openAgent?($0) }
+                            )
+                            .frame(width: size.width).transition(.opacity)
+                        } else if let task = columns.first {
                             IslandTaskStrip(
                                 task: task, layout: layout,
                                 quota: monitor.reports[task.agent]?.islandQuota(at: .now),
@@ -152,9 +163,9 @@ struct IslandSurface: View {
                             compact.frame(width: size.width, height: layout.band)
                         }
                         if case .live(let rows) = state.mode {
-                            if rows != .tasks, media.playing {
+                            if rows.hasMusic, media.playing {
                                 IslandMusicGlance(media: media, open: { state.open?($0) })
-                                    .frame(width: size.width).padding(.top, rows == .both ? 0 : 3)
+                                    .frame(width: size.width).padding(.top, rows == .music ? 3 : 0)
                                     .transition(.opacity)
                             }
                         } else {
@@ -163,7 +174,7 @@ struct IslandSurface: View {
                             } label: {
                                 Capsule().fill(.white.opacity(hovered ? 0.88 : 0.43))
                                     .frame(width: hovered ? 54 : 38, height: 4)
-                                    .frame(width: layout.compactWidth - 42, height: 16)
+                                    .frame(width: size.width - 42, height: size.height - layout.band)
                                     .contentShape(Rectangle())
                             }.accessibilityLabel(tr("Çentiği aç", "Open Island", "Abrir isla"))
                         }
@@ -178,7 +189,9 @@ struct IslandSurface: View {
                             Group {
                                 switch state.page {
                                 case .tasks:
-                                    IslandTasks(store: store, monitor: monitor, close: { state.close?() })
+                                    IslandTasks(
+                                        store: store, monitor: monitor, close: { state.close?() },
+                                        selected: $state.agentDetail)
                                 case .focus:
                                     VStack(spacing: 12) {
                                         IslandFocus(store: store)
@@ -196,7 +209,7 @@ struct IslandSurface: View {
                                 }
                             }.id(state.page).transition(.opacity).padding(.horizontal, 26)
                                 .frame(height: 264)
-                        case .compact, .live: EmptyView()
+                        case .idle, .compact, .live: EmptyView()
                         }
                     }
                     .frame(width: full.width, height: full.height, alignment: .top)
@@ -440,7 +453,7 @@ private struct IslandTasks: View {
     @ObservedObject var store: Store
     @ObservedObject var monitor: AssistantMonitor
     let close: () -> Void
-    @State private var selected: Widget?
+    @Binding var selected: Widget?
     var body: some View {
         VStack(spacing: 6) {
             if let selected, let report = monitor.reports[selected] {

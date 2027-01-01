@@ -31,7 +31,16 @@ Pick from 26 built-in widgets. Start a focus session, check the time in another 
 
 ## Themes
 
-Choose a theme and icon pack for each workspace. Eight of the 14 themes include animated scenes. Compare them below using the same Dock layout.
+Choose a theme and icon pack for each workspace. Eight of the 15 themes include animated scenes.
+
+With **Liquid Glass**, adjust the transparency of the Dock and its panels while keeping icons and text sharp.
+
+<details>
+<summary>Show the transparency slider</summary>
+
+![Liquid Glass with transparency set to 68%](gallery/liquid-glass.png)
+
+</details>
 
 | Aurora | Blossom |
 | :---: | :---: |
@@ -59,6 +68,10 @@ Choose a theme and icon pack for each workspace. Eight of the 14 themes include 
 ## DockDock Island
 
 Track tasks from Codex, Antigravity and Claude Code. The spinner indicates activity and the percentage shows remaining quota when available. Click the task for details or the current track for playback controls.
+
+When two agents are working, each side shows one task with its own color, quota and activity bar. Click either side for details.
+
+![Codex and Antigravity running side by side](island-split.png)
 
 | Task and music | Calendar and reminders |
 | :---: | :---: |

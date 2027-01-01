@@ -129,39 +129,44 @@ final class WindowPeek {
         let theme = store.config.active.theme
         let edge = store.config.edge
         let mode = store.config.hoverMode
+        let transparency = store.config.active.transparency
+        let reveal = ContinuousClock.now + .milliseconds(95)
         task = Task { [weak self] in
             do {
-                try await Task.sleep(for: .milliseconds(180))
-                guard let self, NSEvent.pressedMouseButtons == 0 else { return }
-                @MainActor func showLabel(_ message: String) {
+                // Skip fly-by icons, then overlap capture startup with the remaining hover delay.
+                try await Task.sleep(for: .milliseconds(45))
+                guard let self, self.hovered == pin.id, NSEvent.pressedMouseButtons == 0 else { return }
+                @MainActor func showLabel(_ message: String) async throws {
+                    try await Task.sleep(until: reveal, clock: .continuous)
+                    guard self.hovered == pin.id, NSEvent.pressedMouseButtons == 0 else { return }
                     let label = Text(message).font(.system(size: 13, weight: .medium)).lineLimit(1)
                         .foregroundStyle(theme.ink).padding(.horizontal, 12).padding(.vertical, 7)
                         .fixedSize()
                     self.show(
                         label, tile: tile, dock: dock, screen: area, edge: edge, theme: theme,
-                        style: style, junction: junction, interactive: false)
+                        style: style, junction: junction, interactive: false, transparency: transparency)
                 }
                 guard mode != .off, pin.isApp, let app = Self.runningApp(for: pin.url) else {
-                    if store.config.hoverTitles != false { showLabel(pin.title) }
+                    if store.config.hoverTitles != false { try await showLabel(pin.title) }
                     return
                 }
                 // Open the preview once, without flashing an interim title bubble.
                 guard !app.isTerminated, NSEvent.pressedMouseButtons == 0 else { return }
                 guard CGPreflightScreenCaptureAccess() else {
-                    showLabel(PreviewProblem.permission.message)
+                    try await showLabel(PreviewProblem.permission.message)
                     return
                 }
                 let cards: [WindowCard]
                 do {
                     cards = try await Self.windows(for: app)
                 } catch {
-                    if !Task.isCancelled { showLabel(PreviewProblem.unavailable.message) }
+                    if !Task.isCancelled { try await showLabel(PreviewProblem.unavailable.message) }
                     return
                 }
                 try Task.checkCancellation()
                 guard self.hovered == pin.id, NSEvent.pressedMouseButtons == 0 else { return }
                 guard !cards.isEmpty else {
-                    showLabel(
+                    try await showLabel(
                         pin.title
                             + tr(
                                 " · Görünür pencere yok", " · No visible windows", " · Sin ventanas visibles")
@@ -171,11 +176,9 @@ final class WindowPeek {
                 let room = edge == .bottom ? area.width - 50 : area.width - dock.width - 60
                 let fit = max(1, Int(room / 178))
                 let columns = min(fit, cards.count, 4)
-                if mode == .live {
-                    try await WindowFeed.prepare(cards, columns: columns)
-                    guard self.hovered == pin.id, NSEvent.pressedMouseButtons == 0, !app.isTerminated
-                    else { return }
-                }
+                try await WindowFeed.prepare(cards, columns: columns, mode: mode, reveal: reveal)
+                guard self.hovered == pin.id, NSEvent.pressedMouseButtons == 0, !app.isTerminated
+                else { return }
                 let view = PeekCards(
                     app: app, cards: cards, theme: theme, columns: columns, mode: mode
                 ) {
@@ -183,14 +186,15 @@ final class WindowPeek {
                 }
                 self.show(
                     view, tile: tile, dock: dock, screen: area, edge: edge, theme: theme,
-                    style: style, junction: junction, interactive: true)
+                    style: style, junction: junction, interactive: true, transparency: transparency)
             } catch { /* The pointer left the tile while waiting for a preview. */  }
         }
     }
 
     func show<V: View>(
         _ view: V, tile: CGRect, dock: CGRect, screen: CGRect, edge: Edge,
-        theme: Theme, style: PanelStyle, junction: LiquidJunction, interactive: Bool
+        theme: Theme, style: PanelStyle, junction: LiquidJunction, interactive: Bool,
+        transparency: Double = 0.68
     ) {
         self.style = style
         self.junction = junction
@@ -217,7 +221,8 @@ final class WindowPeek {
         let host = DockHost(
             rootView:
                 view
-                .modifier(PanelChrome(expansion: state, style: style, theme: theme))
+                .modifier(PanelChrome(expansion: state, style: style, theme: theme, hover: true))
+                .environment(\.dockTransparency, transparency)
                 .environment(\.colorScheme, theme == .frost ? .light : .dark))
         let size = host.fittingSize
         host.sizingOptions = []

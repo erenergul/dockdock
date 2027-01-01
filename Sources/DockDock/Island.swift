@@ -44,11 +44,14 @@ struct IslandGeometry: Equatable {
         let width: CGFloat
         let height: CGFloat
         switch mode {
+        case .idle:
+            width = cutout + 86
+            height = band + 10
         case .compact:
             width = compactWidth
             height = band + 16
         case .live(let rows):
-            width = min(openWidth, max(438, cutout + 218))
+            width = min(openWidth, rows.paired ? max(558, cutout + 342) : max(438, cutout + 218))
             height = band + rows.height
         case .notice:
             width = openWidth
@@ -121,12 +124,12 @@ enum IslandMotion {
 }
 
 enum IslandMode: Equatable {
-    case compact, open
+    case idle, compact, open
     case live(IslandRows)
     case notice(Widget)
     var expanded: Bool {
         switch self {
-        case .compact, .live: false
+        case .idle, .compact, .live: false
         case .notice, .open: true
         }
     }
@@ -154,7 +157,7 @@ struct IslandEvents {
     func transition(to next: IslandMode, animated: Bool) {
         guard next != mode else { return }
         let curve =
-            next != .compact && mode != .open
+            next != .compact && next != .idle && mode != .open
             ? Animation.timingCurve(0.19, 0.82, 0.26, 1, duration: IslandMotion.opening)
             : Animation.timingCurve(0.44, 0, 0.24, 1, duration: IslandMotion.closing)
         withAnimation(animated ? curve : nil) { mode = next }
@@ -169,7 +172,13 @@ struct IslandEvents {
         current?.page ?? (focusing ? .focus : playing ? .music : .shelf)
     }
     @Published var taskIndex = 0
-    @Published var completion: IslandCompletion?
+    @Published var completions: [Widget: IslandCompletion] = [:]
+    @Published var agentDetail: Widget?
+    var openAgent: ((Widget) -> Void)?
+    var split: Bool {
+        if case .live(let rows) = mode { return rows.paired }
+        return false
+    }
     var showingTask: Bool {
         if case .live(let rows) = mode { return rows != .music }
         return false
@@ -228,6 +237,7 @@ private final class IslandPanel: NSPanel {
         self.store = store
         self.status = status
         state.open = { [weak self] page in self?.show(page) }
+        state.openAgent = { [weak self] agent in self?.show(.tasks, agent: agent) }
         state.close = { [weak self] in self?.collapse() }
         state.hover = { [weak self] inside in self?.hover(inside) }
         state.dropped = { [weak self] urls in self?.drop(urls) ?? false }
@@ -241,7 +251,7 @@ private final class IslandPanel: NSPanel {
             if self.geometry?.hasCamera == true, self.store.config.islandLive != false,
                 self.store.config.islandNotices != false, let finish = reports[agent]?.lastFinish
             {
-                self.state.completion = IslandCompletion(agent: agent, finish: finish, shown: .now)
+                self.state.completions[agent] = IslandCompletion(agent: agent, finish: finish, shown: .now)
                 self.refreshResting()
             } else {
                 self.notify(agent)
@@ -310,11 +320,13 @@ private final class IslandPanel: NSPanel {
             let y = window.frame.height - point.y
             let target = layout.frame(self.state.mode)
             guard abs(x) <= target.width / 2 - 8, y >= 0, y <= target.height else { return false }
-            if y > layout.band {
-                guard self.state.mode == .compact else { return false }
+            if self.state.showingTask && y <= layout.band + IslandRows.taskHeight {
+                let columns = self.columns
+                let agent = columns.count == 2 ? columns[x < 0 ? 0 : 1].agent : nil
+                self.show(.tasks, agent: agent)
+            } else if y > layout.band {
+                guard self.state.mode == .compact || self.state.mode == .idle else { return false }
                 self.show()
-            } else if self.state.showingTask {
-                self.show(.tasks)
             } else if x < -layout.cutout / 2 {
                 let count = IslandPage.taskCount(self.store.assistantMonitor.reports)
                 self.show(self.state.leftPage(count: count))
@@ -349,12 +361,11 @@ private final class IslandPanel: NSPanel {
         let current = rotation.select(values, rotate: store.config.islandRotate != false, at: now)
         if current != state.current { state.current = current }
         if geometry.hasCamera {
-            if let completion = state.completion,
-                !completion.visible(at: now)
-                    || store.config.islandLive == false || store.config.islandNotices == false
-            {
-                state.completion = nil
+            let remaining = state.completions.filter { _, result in
+                result.visible(at: now) && store.config.islandLive != false
+                    && store.config.islandNotices != false
             }
+            if remaining != state.completions { state.completions = remaining }
             let index = taskRotation.select(
                 count: IslandPage.taskCount(store.assistantMonitor.reports),
                 rotate: store.config.islandRotate != false, now: now)
@@ -372,11 +383,24 @@ private final class IslandPanel: NSPanel {
         }
         setMenu(labels.joined(separator: " · "))
     }
+    private var columns: [IslandTaskLine] {
+        IslandTaskLine.columns(
+            store.assistantMonitor.reports, completions: state.completions,
+            index: state.taskIndex, hidden: true)
+    }
+
     private var restingMode: IslandMode {
-        IslandRows.mode(
-            camera: geometry?.hasCamera == true, enabled: store.config.islandLive != false,
-            tasks: state.completion == nil ? IslandPage.taskCount(store.assistantMonitor.reports) : 1,
-            playing: store.media.playing && !store.media.title.isEmpty)
+        let camera = geometry?.hasCamera == true
+        let count = columns.count
+        if camera && count == 0 && state.current == nil && !store.media.playing && !store.focus.inProgress
+            && (store.config.active.shelf?.isEmpty ?? true)
+        {
+            return .idle
+        }
+        return IslandRows.mode(
+            camera: camera, enabled: store.config.islandLive != false,
+            tasks: count, playing: store.media.playing && !store.media.title.isEmpty,
+            paired: count == 2)
     }
 
     private func refreshResting() {
@@ -404,12 +428,13 @@ private final class IslandPanel: NSPanel {
         status.button?.imagePosition = title.isEmpty ? .imageOnly : .imageLeading
         status.button?.title = title
     }
-    func show(_ page: IslandPage? = nil, hover: Bool = false) {
+    func show(_ page: IslandPage? = nil, hover: Bool = false, agent: Widget? = nil) {
         guard let layout = geometry, let panel else { return }
         store.popover = nil
         store.peek.close()
         cancelWork()
         fromHover = hover
+        state.agentDetail = agent
         // The centre follows the visible activity. When idle, resume the last tool.
         if let destination = page ?? (state.showingTask ? .tasks : state.current?.page) {
             state.page = destination
@@ -535,13 +560,14 @@ private final class IslandPanel: NSPanel {
         panel?.contentView = nil
         panel = nil
         geometry = nil
-        state.completion = nil
+        state.completions = [:]
         state.pinned = false
         state.mode = .compact
         setMenu("")
     }
     #if DEBUG
-        var testCompletion: IslandCompletion? { state.completion }
+        var testCompletion: IslandCompletion? { state.completions[.codex] }
+        var testAgent: Widget? { state.agentDetail }
         var testWindow: NSWindow? { panel }
         var testMode: IslandMode { state.mode }
         var testPinned: Bool { state.pinned }
