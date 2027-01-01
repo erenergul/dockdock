@@ -213,8 +213,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         if store.config.active.widgets.contains(.weather) { store.weather.refresh() }
         if !preview && store.config.active.widgets.contains(.date) { store.agenda.refresh() }
-        if store.config.active.needsMetrics {
-            store.metrics.sample()
+        if displayedSpaces.contains(where: { $0.needsMetrics }) {
+            store.metrics.sample(includeNetwork: displayedSpaces.contains { $0.needsNetworkRates })
         }
         deadlineTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -240,11 +240,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         self.store.reminders.clear()
                     }
                 }
-                if self.ticks.isMultiple(of: self.store.config.sampleSeconds ?? 2),
-                    self.displayedSpaces.contains(where: { $0.needsMetrics })
-                        || (self.settings.isVisible && self.store.page == 1)
-                {
-                    self.store.metrics.sample()
+                if self.ticks.isMultiple(of: self.store.config.sampleSeconds ?? 2) {
+                    let spaces = self.displayedSpaces
+                    let gallery = self.settings.isVisible && self.store.page == 1
+                    if gallery || spaces.contains(where: { $0.needsMetrics }) {
+                        self.store.metrics.sample(
+                            includeNetwork: gallery || spaces.contains { $0.needsNetworkRates })
+                    }
                 }
                 if !preview && self.ticks % 2 == 0
                     && (self.displayedSpaces.contains(where: { $0.widgets.contains(.music) })

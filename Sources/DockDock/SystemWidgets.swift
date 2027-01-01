@@ -26,7 +26,7 @@ struct SystemSample {
         return (total > 0 ? active / total : 0, down / seconds, up / seconds)
     }
 
-    static func read() -> SystemSample? {
+    static func read(includeNetwork: Bool = true) -> SystemSample? {
         var cpu = host_cpu_load_info()
         var count = mach_msg_type_number_t(
             MemoryLayout.size(ofValue: cpu) / MemoryLayout<integer_t>.size)
@@ -39,6 +39,13 @@ struct SystemSample {
         }
         guard result == KERN_SUCCESS else { return nil }
         let (user, system, idle, nice) = cpu.cpu_ticks
+        return Self(
+            time: ProcessInfo.processInfo.systemUptime,
+            busy: UInt64(user) + UInt64(system) + UInt64(nice), idle: UInt64(idle),
+            adapters: includeNetwork ? networkCounters() : [:])
+    }
+
+    private static func networkCounters() -> [String: Traffic] {
         // The kernel's 64-bit link counters avoid wrapping on fast connections.
         var adapters: [String: Traffic] = [:]
         var mib = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
@@ -66,9 +73,7 @@ struct SystemSample {
                 }
             }
         }
-        return Self(
-            time: ProcessInfo.processInfo.systemUptime,
-            busy: UInt64(user) + UInt64(system) + UInt64(nice), idle: UInt64(idle), adapters: adapters)
+        return adapters
     }
 }
 
@@ -81,8 +86,8 @@ final class SystemMetrics: ObservableObject {
     private(set) var ram = 0.0
     var cpu: Double { history.last ?? 0 }
     var label: String { history.isEmpty ? "—" : "\(Int((cpu * 100).rounded()))%" }
-    func sample() {
-        guard let reading = SystemSample.read() else { return }
+    func sample(includeNetwork: Bool = true) {
+        guard let reading = SystemSample.read(includeNetwork: includeNetwork) else { return }
         defer { previous = reading }
         ram = (Double(Status.memory().dropLast()) ?? 0) / 100
         guard let previous, reading.time - previous.time < 22,
@@ -93,8 +98,9 @@ final class SystemMetrics: ObservableObject {
             history = []
             return
         }
-        down = Self.rate(delta.down)
-        up = Self.rate(delta.up)
+        let hasBaseline = reading.adapters.keys.contains { previous.adapters[$0] != nil }
+        down = hasBaseline ? Self.rate(delta.down) : "—"
+        up = hasBaseline ? Self.rate(delta.up) : "—"
         history = Array(history.suffix(29)) + [delta.cpu]
     }
 

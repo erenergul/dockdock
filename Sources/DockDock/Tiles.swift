@@ -59,6 +59,39 @@ struct Record: View {
     }
 }
 
+// Keep model-driven cards off the clock. Dates and clocks showing minutes
+// need a wall-clock boundary rather than a timer started when the Dock opened.
+enum TileRefresh: Equatable {
+    case onChange, minute
+    case periodic(Int)
+
+    static func schedule(for widget: Widget, config: Configuration, focusRunning: Bool, vertical: Bool)
+        -> Self
+    {
+        switch widget {
+        case .clock: return config.clockSeconds == true && !vertical ? .periodic(1) : .minute
+        case .date: return .minute
+        case .focus: return focusRunning ? .periodic(1) : .onChange
+        case .custom:
+            switch config.active.creation(widget)?.kind {
+            case .clock: return .minute
+            case .countdown: return .periodic(1)
+            default: return .onChange
+            }
+        case .battery, .memory, .disk: return .periodic(config.sampleSeconds ?? 2)
+        case .codex, .antigravity, .claude: return .periodic(30)
+        default: return .onChange
+        }
+    }
+}
+
+// Scope each subscription to the content that actually reads the model.
+struct ObservedTileContent<Source: ObservableObject, Content: View>: View {
+    @ObservedObject var source: Source
+    let render: () -> Content
+    var body: some View { render() }
+}
+
 struct Tile: View {
     let widget: Widget
     let size: Double
@@ -67,72 +100,69 @@ struct Tile: View {
     @ObservedObject var store: Store
     var interactive = false
     var hoverEnabled = false
-    @ObservedObject private var weather: Weather
-    @ObservedObject private var music: MusicSession
-    @ObservedObject private var agenda: Agenda
-
-    init(
-        widget: Widget, size: Double, vertical: Bool, theme: Theme, store: Store,
-        interactive: Bool = false, hoverEnabled: Bool = false
-    ) {
-        self.widget = widget
-        self.size = size
-        self.vertical = vertical
-        self.theme = theme
-        self.store = store
-        self.interactive = interactive
-        self.hoverEnabled = hoverEnabled
-        self.music = store.media
-        self.weather = store.weather
-        self.agenda = store.agenda
-    }
+    private var weather: Weather { store.weather }
+    private var music: MusicSession { store.media }
+    private var agenda: Agenda { store.agenda }
 
     var body: some View {
-        let card = RoundedRectangle(cornerRadius: theme == .pixel ? 5 : size * 0.21, style: .continuous)
-        TimelineView(.periodic(from: .now, by: interval)) { t in
-            HStack(spacing: size * 0.12) {
-                if let custom = store.config.active.creation(widget) {
-                    PersonalFace(
-                        item: custom, size: size, vertical: vertical, now: t.date, metrics: store.metrics
-                    )
-                } else if widget == .audio {
-                    OutputFace(audio: store.audio, vertical: vertical, size: size)
-                } else if widget == .reminders {
-                    ReminderFace(book: store.reminders, vertical: vertical, size: size)
-                } else if widget.isAssistant {
-                    AssistantFace(
-                        widget: widget, store: store, size: size, vertical: vertical,
-                        hoverEnabled: hoverEnabled)
-                } else if [.cpu, .rings, .network].contains(widget) {
-                    MeterTile(kind: widget, metrics: store.metrics, vertical: vertical)
-                } else if vertical {
-                    VStack(spacing: 2) {
-                        Image(systemName: widget.symbol).font(.system(size: size * 0.37))
-                        Text(shortValue(t.date)).font(.system(size: size * 0.23, weight: .bold))
-                    }
-                } else {
-                    face(t.date)
-                }
+        Group {
+            switch widget {
+            case .music: ObservedTileContent(source: music) { tile(.now) }
+            case .weather: ObservedTileContent(source: weather) { tile(.now) }
+            case .date: ObservedTileContent(source: agenda) { scheduled }
+            default: scheduled
             }
-            .font(.system(size: size * 0.245, weight: .semibold, design: theme.design))
-            .lineLimit(1).minimumScaleFactor(0.72)
-            .padding(.horizontal, vertical ? 2 : size * 0.13)
-            .frame(width: vertical ? size : size * widget.ratio, height: size)
-            .foregroundStyle(theme.cardInk)
-            .background(theme.card, in: card)
-            .overlay(
-                card.strokeBorder(theme == .pixel ? Color(hex: 0x534785) : theme.cardInk.opacity(0.08)))
         }.contentShape(Rectangle()).accessibilityLabel(
             store.config.active.creation(widget)?.title ?? widget.title)
     }
 
-    private var interval: Double {
-        switch widget {
-        case .focus, .clock, .custom: 1
-        case .battery, .memory, .disk: Double(store.config.sampleSeconds ?? 2)
-        default: 30
+    @ViewBuilder private var scheduled: some View {
+        switch TileRefresh.schedule(
+            for: widget, config: store.config, focusRunning: store.focus.end != nil, vertical: vertical)
+        {
+        case .onChange: tile(.now)
+        case .minute: TimelineView(.everyMinute) { tick in tile(tick.date) }
+        case .periodic(let seconds):
+            TimelineView(.periodic(from: .now, by: Double(seconds))) { tick in tile(tick.date) }
         }
     }
+
+    private func tile(_ now: Date) -> some View {
+        let card = RoundedRectangle(cornerRadius: theme == .pixel ? 5 : size * 0.21, style: .continuous)
+        return HStack(spacing: size * 0.12) {
+            if let custom = store.config.active.creation(widget) {
+                PersonalFace(
+                    item: custom, size: size, vertical: vertical, now: now, metrics: store.metrics
+                )
+            } else if widget == .audio {
+                OutputFace(audio: store.audio, vertical: vertical, size: size)
+            } else if widget == .reminders {
+                ReminderFace(book: store.reminders, vertical: vertical, size: size)
+            } else if widget.isAssistant {
+                AssistantFace(
+                    widget: widget, store: store, size: size, vertical: vertical,
+                    hoverEnabled: hoverEnabled)
+            } else if [.cpu, .rings, .network].contains(widget) {
+                MeterTile(kind: widget, metrics: store.metrics, vertical: vertical)
+            } else if vertical {
+                VStack(spacing: 2) {
+                    Image(systemName: widget.symbol).font(.system(size: size * 0.37))
+                    Text(shortValue(now)).font(.system(size: size * 0.23, weight: .bold))
+                }
+            } else {
+                face(now)
+            }
+        }
+        .font(.system(size: size * 0.245, weight: .semibold, design: theme.design))
+        .lineLimit(1).minimumScaleFactor(0.72)
+        .padding(.horizontal, vertical ? 2 : size * 0.13)
+        .frame(width: vertical ? size : size * widget.ratio, height: size)
+        .foregroundStyle(theme.cardInk)
+        .background(theme.card, in: card)
+        .overlay(
+            card.strokeBorder(theme == .pixel ? Color(hex: 0x534785) : theme.cardInk.opacity(0.08)))
+    }
+
     private func shortValue(_ now: Date) -> String {
         switch widget {
         case .custom, .codex, .antigravity, .claude, .audio, .reminders: ""

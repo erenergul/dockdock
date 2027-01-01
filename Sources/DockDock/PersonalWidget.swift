@@ -99,8 +99,14 @@ extension Space {
         widgets + (creations ?? []).filter(\.pinned).map(\.key)
     }
     var needsMetrics: Bool {
-        widgets.contains { [.memory, .cpu, .battery, .disk, .rings, .network].contains($0) }
+        widgets.contains { [.memory, .cpu, .rings, .network].contains($0) }
             || (creations ?? []).contains { $0.pinned && $0.kind == .system }
+    }
+    var needsNetworkRates: Bool {
+        widgets.contains(.network) || widgets.contains(.rings)
+            || (creations ?? []).contains {
+                $0.pinned && $0.kind == .system && ($0.metrics.contains(.down) || $0.metrics.contains(.up))
+            }
     }
     func creation(_ widget: Widget) -> PersonalWidget? {
         guard case .custom(let id) = widget else { return nil }
@@ -131,7 +137,15 @@ struct PersonalFace: View {
     let size: CGFloat
     let vertical: Bool
     let now: Date
-    @ObservedObject var metrics: SystemMetrics
+    let metrics: SystemMetrics
+
+    @ViewBuilder private var summaryText: some View {
+        if item.kind == .system {
+            ObservedTileContent(source: metrics) { Text(summary) }
+        } else {
+            Text(vertical && item.kind == .group ? item.title : summary)
+        }
+    }
 
     private var summary: String {
         switch item.kind {
@@ -158,14 +172,14 @@ struct PersonalFace: View {
         } else if vertical {
             VStack(spacing: 1) {
                 Image(systemName: item.kind.symbol).font(.system(size: size * 0.35))
-                Text(item.kind == .group ? item.title : summary).font(.system(size: size * 0.22))
+                summaryText.font(.system(size: size * 0.22))
                     .lineLimit(1)
             }
         } else {
             badge
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title.isEmpty ? item.kind.title : item.title).lineLimit(1)
-                Text(summary).font(.system(size: size * 0.23, weight: .medium, design: .rounded))
+                summaryText.font(.system(size: size * 0.23, weight: .medium, design: .rounded))
                     .monospacedDigit().opacity(0.82).lineLimit(1).minimumScaleFactor(0.65)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
