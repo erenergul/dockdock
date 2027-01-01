@@ -192,12 +192,16 @@ final class WindowFeed: ObservableObject {
     }
 
     func setMode(_ requested: PreviewMode) {
+        setMode(requested, access: CGPreflightScreenCaptureAccess())
+    }
+
+    private func setMode(_ requested: PreviewMode, access: @autoclosure () -> Bool) {
         guard requested != mode else { return }
         task?.cancel()
         task = nil
         mode = requested
         playing = false
-        guard requested != .off, let source, CGPreflightScreenCaptureAccess() else {
+        guard requested != .off, let source, access() else {
             image = nil
             return
         }
@@ -232,10 +236,14 @@ final class WindowFeed: ObservableObject {
     ) async throws {
         try Task.checkCancellation()
         let feeds = cards.prefix(min(columns, 4)).map(\.feed)
-        for feed in feeds { feed.setMode(mode) }
+        // Preflight once per batch, never cache permission between hovers.
+        let allowed = mode != .off && feeds.contains { $0.source != nil } && CGPreflightScreenCaptureAccess()
+        for feed in feeds { feed.setMode(mode, access: allowed) }
         do {
             // The entrance animation can run while the first frame arrives.
-            try await Task.sleep(until: reveal, clock: .continuous)
+            if ContinuousClock.now < reveal {
+                try await Task.sleep(until: reveal, clock: .continuous)
+            }
             try Task.checkCancellation()
         } catch {
             for feed in feeds { feed.setMode(.off) }

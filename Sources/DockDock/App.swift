@@ -429,6 +429,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             }
                             print("Hover panel visible after", ContinuousClock.now - started)
                             guard let hover = store.peek.testPanel else { throw PreviewFailure.render }
+                            while store.peek.testFeed?.image == nil
+                                && ContinuousClock.now - started < .seconds(3)
+                            {
+                                try await Task.sleep(for: .milliseconds(5))
+                            }
+                            guard store.peek.testFeed?.playing == true else { throw PreviewFailure.render }
+                            print("First hover image ready after", ContinuousClock.now - started)
                             try await save(hover, "peek-before")
                             store.page = 2
                             try await save(hover, "peek-after")

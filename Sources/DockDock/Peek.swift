@@ -58,6 +58,7 @@ final class WindowPeek {
     private var dismissal: Task<Void, Never>?
     private var active = false
     #if DEBUG
+        private(set) weak var testFeed: WindowFeed?
         var testPanel: NSPanel? { isOpen ? panel : nil }
     #endif
     var isOpen: Bool { active && panel?.isVisible == true }
@@ -133,14 +134,17 @@ final class WindowPeek {
         let transparency = store.config.active.transparency
         let delay = store.config.previewDelay ?? .normal
         let timing = delay.timing(switching: switching)
-        let reveal = ContinuousClock.now + .milliseconds(timing.reveal)
+        let entered = ContinuousClock.now
+        let reveal = entered + .milliseconds(timing.reveal)
         task = Task { [weak self] in
             do {
                 // Skip fly-by icons, then overlap capture startup with the remaining hover delay.
-                try await Task.sleep(for: .milliseconds(timing.lookup))
+                // Starting the task can be delayed by layout on the main thread.
+                // Count that time toward the hover instead of waiting twice.
+                try await Self.wait(until: entered + .milliseconds(timing.lookup))
                 guard let self, self.hovered == pin.id, NSEvent.pressedMouseButtons == 0 else { return }
                 @MainActor func showLabel(_ message: String) async throws {
-                    try await Task.sleep(until: reveal, clock: .continuous)
+                    try await Self.wait(until: reveal)
                     guard self.hovered == pin.id, NSEvent.pressedMouseButtons == 0 else { return }
                     let label = Text(message).font(.system(size: 13, weight: .medium)).lineLimit(1)
                         .foregroundStyle(theme.ink).padding(.horizontal, 12).padding(.vertical, 7)
@@ -182,6 +186,9 @@ final class WindowPeek {
                 try await WindowFeed.prepare(cards, columns: columns, mode: mode, reveal: reveal)
                 guard self.hovered == pin.id, NSEvent.pressedMouseButtons == 0, !app.isTerminated
                 else { return }
+                #if DEBUG
+                    self.testFeed = cards.first?.feed
+                #endif
                 let view = PeekCards(
                     app: app, cards: cards, theme: theme, columns: columns, mode: mode
                 ) {
@@ -239,14 +246,26 @@ final class WindowPeek {
         }
     }
 
+    private static func wait(until deadline: ContinuousClock.Instant) async throws {
+        if ContinuousClock.now < deadline {
+            try await Task.sleep(until: deadline, clock: .continuous)
+        }
+        try Task.checkCancellation()
+    }
+
     static func runningApp(for url: URL) -> NSRunningApplication? {
-        let apps = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let apps = NSWorkspace.shared.runningApplications
+        if let app = apps.first(where: { $0.bundleURL == url && !$0.isTerminated }) {
+            return app
+        }
         let path = url.standardizedFileURL.path
-        if let exact = apps.first(where: { $0.bundleURL?.standardizedFileURL.path == path }) {
+        if let exact = apps.first(where: {
+            $0.bundleURL?.standardizedFileURL.path == path && !$0.isTerminated
+        }) {
             return exact
         }
         guard let id = Bundle(url: url.resolvingSymlinksInPath())?.bundleIdentifier else { return nil }
-        let candidates = apps.filter { $0.bundleIdentifier == id }
+        let candidates = apps.filter { $0.bundleIdentifier == id && !$0.isTerminated }
         return candidates.count == 1 ? candidates.first : nil
     }
 
