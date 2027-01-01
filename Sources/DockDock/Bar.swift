@@ -58,7 +58,7 @@ struct Launcher: View {
             if pinned, store.config.browseFolders != false, pin.isBrowsable, !preview {
                 store.browse(pin, local: tileFrame)
             } else if !preview {
-                store.clickIcon(pin)
+                store.clickIcon(pin, tile: tileFrame)
             } else {
                 store.open(pin)
             }
@@ -91,7 +91,7 @@ struct Launcher: View {
             if active {
                 RunningIndicator(
                     mark: store.config.indicator ?? .theme, theme: theme,
-                    edge: preview ? .bottom : store.config.edge)
+                    edge: preview ? .bottom : store.config.edge, rgb: store.config.indicatorRGB)
             }
         }
         .contextMenu {
@@ -139,10 +139,12 @@ struct Lens {
     let over: String?
     let fraction: Double
     let maximum: Double
+    var neighbors = true
     func scale(_ key: String) -> Double {
         guard let over, let a = slots.firstIndex(of: over), let b = slots.firstIndex(of: key) else {
             return 1
         }
+        if !neighbors { return a == b ? maximum : 1 }
         let distance = abs(Double(b - a) - min(0.5, max(-0.5, fraction)))
         if distance >= 1.65 { return 1 }
         return 1 + (maximum - 1) * (1 + cos(distance * .pi / 1.65)) / 2
@@ -196,7 +198,8 @@ struct DockBar: View {
             slots: m.keys + ["separator"] + m.extra.map { $0.id.uuidString }, over: hover,
             fraction: fraction,
             maximum: reduceMotion || !store.config.magnify
-                ? 1 : min(store.config.zoom ?? 1.28, 1 + (m.padding * 2 + 2) / Double(m.size)))
+                ? 1 : min(store.config.zoom ?? 1.28, 1 + (m.padding * 2 + 2) / Double(m.size)),
+            neighbors: store.config.magnifyNeighbors != false)
         let layout =
             m.vertical
             ? AnyLayout(VStackLayout(spacing: m.gap)) : AnyLayout(HStackLayout(spacing: m.gap))

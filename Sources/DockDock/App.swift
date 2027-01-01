@@ -15,6 +15,23 @@ final class DockHost<Content: View>: NSHostingView<Content> {
 struct DockDock {
     @MainActor static func main() {
         let args = CommandLine.arguments
+        if args.dropFirst().first == "--widget" {
+            do {
+                let output = try StatusCommand.run(Array(args.dropFirst(2)))
+                if !output.isEmpty { print(output) }
+            } catch {
+                let message: String
+                switch error {
+                case StatusCommand.Failure.unknownWidget:
+                    message = "Unknown status widget. Use --widget list."
+                case StatusCommand.Failure.usage: message = StatusCommand.usage
+                default: message = error.localizedDescription
+                }
+                FileHandle.standardError.write(Data((message + "\n").utf8))
+                exit(1)
+            }
+            return
+        }
         if args.contains("--claude-event") || args.contains("--claude-quota") {
             let quota = args.contains("--claude-quota")
             if let data = try? ClaudeBridge.readInput(.standardInput),
@@ -1414,6 +1431,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 ])
             let samples = [
                 group,
+                PersonalWidget(kind: .status, name: tr("Derleme", "Build", "Compilación"), tint: 0x6ac4ff),
                 PersonalWidget(
                     kind: .countdown, name: tr("Teslim", "Deadline", "Fecha límite"), tint: 0xffc168,
                     target: .now.addingTimeInterval(18270)),
@@ -1422,7 +1440,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     kind: .system, name: "Mac", tint: 0x55e2c1, metrics: [.cpu, .ram, .down, .up]),
             ]
             for item in samples { store.config.active.save(item) }
+            if let status = samples.first(where: { $0.kind == .status }),
+                ProcessInfo.processInfo.environment["DOCKDOCK_TEST_STATUS_DIR"] != nil
+            {
+                try FileManager.default.createDirectory(
+                    at: StatusCommand.root, withIntermediateDirectories: true)
+                try Backup.encode(store.config).write(
+                    to: StatusCommand.root.appending(path: "config.json"), options: .withoutOverwriting)
+                _ = try StatusCommand.run([status.id.uuidString, "running", "Test", "65"])
+            }
             try await save(settings, "studio-gallery")
+            let controls = NSPanel(
+                contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+            store.config.indicatorRGB = 0x60caff
+            store.config.indicator = .glow
+            let preferences = NSHostingView(
+                rootView: IndicatorPicker(store: store).frame(width: 660)
+                    .preferredColorScheme(.dark))
+            controls.contentView = preferences
+            controls.setContentSize(preferences.fittingSize)
+            controls.orderFrontRegardless()
+            try await save(controls, "indicators")
+            controls.orderOut(nil)
             for item in samples {
                 let builder = NSPanel(
                     contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -1441,6 +1480,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     store.cards.tile(item.key, dock: visibleFrame) != nil
                 else { throw PreviewFailure.render }
                 try await save(card, "custom-" + item.kind.rawValue)
+                if item.kind == .status,
+                    ProcessInfo.processInfo.environment["DOCKDOCK_TEST_STATUS_DIR"] != nil
+                {
+                    _ = try StatusCommand.run([item.id.uuidString, "success", "OK", "100"])
+                    try await save(card, "custom-status-finished")
+                }
                 print("Custom widget", item.kind.rawValue, card.frame.size)
                 store.popover = nil
             }

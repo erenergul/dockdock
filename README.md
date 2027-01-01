@@ -27,7 +27,16 @@
   <img src="docs/gallery/color.png" width="32%" alt="HEX renk seçici">
 </p>
 
-**Kendi widget’ını oluştur.** Proje dosyalarını ve bağlantılarını tek kartta topla, teslim tarihine geri sayım ekle veya CPU ve bellek kullanımını aynı kartta izle.
+**Kendi widget’ını oluştur.** Proje dosyalarını ve bağlantılarını tek kartta topla, teslim tarihine geri sayım ekle veya CPU ve bellek kullanımını aynı kartta izle. [Durum widget’ı](docs/kullanim.md#durum-widgetı) ile kendi betiğinden ilerleme yüzdesi ve sonuç gönder.
+
+<details>
+<summary>Örnek bir derlemeyi Dock’ta izle</summary>
+
+| Çalışıyor | Tamamlandı |
+| :---: | :---: |
+| ![Derleme sürüyor](docs/gallery/status.png) | ![Derleme tamamlandı](docs/gallery/status-done.png) |
+
+</details>
 
 [Tüm widget’lar](docs/kullanim.md#26-yerleşik-widget) · [Özel widget oluşturma](docs/kullanim.md#özel-widgetlar)
 
@@ -86,6 +95,7 @@ Codex, Antigravity ve Claude Code görevlerini takip et. Dönen halka çalışma
 - **Çalışma alanları** — Uygulama, klasör ve bağlantıları sabitle. ⌃⌥W ile günlük kullanım, iş ve kod düzenleri arasında geçiş yap.
 - **Canlı pencere önizlemeleri** — Bir uygulamanın üzerinde bekleyip açık pencerelerini izle. Pencereleri yan yana yerleştir veya ekrana sığdır.
 - **Müzik** — Apple Music ve Spotify’da parçayı değiştir, duraklat veya istediğin bölüme geç.
+- **Simgeler** — Çalışan uygulamaların işaretini ve rengini seç. Büyütmeyi yalnızca imlecin altındaki simgeyle sınırla.
 - **Kart açılışları** — Widget’ların ve pencere önizlemelerinin nasıl açılacağını seç.
 
 | Bitişik | Sıvı | Yüzen kart |

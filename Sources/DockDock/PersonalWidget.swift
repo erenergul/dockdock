@@ -2,12 +2,13 @@ import SwiftUI
 
 struct PersonalWidget: Identifiable, Equatable, Codable {
     enum Kind: String, Codable, CaseIterable {
-        case group, countdown, clock, system
+        case group, countdown, clock, system, status
         var title: String {
             switch self {
             case .group: tr("Kısayol grubu", "Shortcut group", "Grupo de atajos")
             case .countdown: tr("Geri sayım", "Countdown", "Cuenta atrás")
             case .clock: tr("Dünya saati", "World clock", "Reloj mundial")
+            case .status: tr("Durum", "Status", "Estado")
             case .system: tr("Sistem", "System", "Sistema")
             }
         }
@@ -17,6 +18,7 @@ struct PersonalWidget: Identifiable, Equatable, Codable {
             case .countdown: "hourglass"
             case .clock: "globe.europe.africa.fill"
             case .system: "waveform.path.ecg"
+            case .status: "terminal"
             }
         }
     }
@@ -66,6 +68,7 @@ struct PersonalWidget: Identifiable, Equatable, Codable {
             Set(metrics).count == metrics.count
         else { return false }
         switch kind {
+        case .status: return true
         case .group: return !items.isEmpty
         case .clock: return TimeZone(identifier: zone) != nil
         case .system: return !metrics.isEmpty
@@ -132,6 +135,7 @@ struct PersonalFace: View {
 
     private var summary: String {
         switch item.kind {
+        case .status: return ""
         case .group: return "\(item.items.count) " + tr("öğe", "items", "elementos")
         case .countdown: return item.countdown(now)
         case .clock: return WorldTime(now, zone: item.zone).text
@@ -149,7 +153,9 @@ struct PersonalFace: View {
         )
         .foregroundStyle(Color(hex: 0x181523)).frame(width: size * 0.67, height: size * 0.67)
         .background(item.color.gradient, in: RoundedRectangle(cornerRadius: size * 0.19))
-        if vertical {
+        if item.kind == .status {
+            StatusFace(item: item, size: size, vertical: vertical)
+        } else if vertical {
             VStack(spacing: 1) {
                 Image(systemName: item.kind.symbol).font(.system(size: size * 0.35))
                 Text(item.kind == .group ? item.title : summary).font(.system(size: size * 0.22))
@@ -173,6 +179,7 @@ struct PersonalPanel: View {
 
     var body: some View {
         switch item.kind {
+        case .status: StatusPanel(item: item)
         case .group:
             ScrollView {
                 VStack(spacing: 6) {

@@ -480,6 +480,19 @@ struct Editor: View {
                     "Ampliar iconos al pasar el cursor"),
                 isOn: $store.config.magnify
             )
+            if store.config.magnify {
+                Toggle(
+                    tr("Komşu simgeleri de büyüt", "Magnify nearby icons", "Ampliar iconos cercanos"),
+                    isOn: $store.config.magnifyNeighbors.defaultTrue)
+                HStack {
+                    Text(tr("Büyütme", "Magnification", "Ampliación"))
+                    Slider(
+                        value: Binding(get: { store.config.zoom ?? 1.28 }, set: { store.config.zoom = $0 }),
+                        in: 1.05...1.36)
+                    Text(store.config.zoom ?? 1.28, format: .percent.precision(.fractionLength(0)))
+                        .monospacedDigit()
+                }
+            }
             Toggle(
                 tr("Tema hareketleri", "Animate theme scenery", "Animar el paisaje del tema"),
                 isOn: Binding(
@@ -557,6 +570,9 @@ struct Editor: View {
                     "Erişilebilirlik izni yoksa uygulama gizlenir. Simgeye tekrar tıklayarak geri getir.",
                     "Without Accessibility access, the app is hidden. Click again to bring it back.",
                     "Sin acceso a Accesibilidad, se oculta la app. Vuelve a pulsar para mostrarla."))
+            if store.config.togglesActiveWindow {
+                MinimizePicker(store: store)
+            }
             Toggle(
                 tr("Simge adlarını göster", "Show icon labels", "Mostrar etiquetas"),
                 isOn: $store.config.hoverTitles.defaultTrue)
@@ -566,14 +582,6 @@ struct Editor: View {
                 isOn: Binding(
                     get: { store.config.openEditorOnLaunch ?? false },
                     set: { store.config.openEditorOnLaunch = $0 }))
-            HStack {
-                Text(tr("Büyütme", "Magnification", "Ampliación"))
-                Slider(
-                    value: Binding(get: { store.config.zoom ?? 1.28 }, set: { store.config.zoom = $0 }),
-                    in: 1.05...1.36
-                )
-                Text("\(Int((store.config.zoom ?? 1.28)*100))%").monospacedDigit()
-            }.disabled(!store.config.magnify)
             Divider()
             HStack {
                 Text(

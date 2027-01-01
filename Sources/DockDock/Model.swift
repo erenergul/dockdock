@@ -315,6 +315,10 @@ struct Configuration: Codable, Equatable {
     var hideFullScreen: Bool?
     var panelStyle: PanelStyle?
     var indicator: RunningMark?
+    var indicatorRGB: Int?
+    var magnifyNeighbors: Bool?
+    var previewDelay: HoverDelay?
+    var minimizeEffect: MinimizeEffect?
     var clockSeconds: Bool?
     var sampleSeconds: Int?
     var historyEnabled: Bool?
@@ -426,6 +430,7 @@ struct Configuration: Codable, Equatable {
             }
             config.generation = 2
         }
+        if let rgb = config.indicatorRGB, !(0...0xffffff).contains(rgb) { config.indicatorRGB = nil }
         if let zoom = config.zoom { config.zoom = min(1.36, max(1.05, zoom)) }
         return config
     }

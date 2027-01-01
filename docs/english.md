@@ -27,7 +27,22 @@ Pick from 26 built-in widgets. Start a focus session, check the time in another 
   <img src="gallery/color.png" width="32%" alt="HEX color picker">
 </p>
 
-**Build your own widget.** Group project files and links, count down to a deadline, add a world clock or track CPU and memory usage together.
+**Build your own widget.** Group project files and links, count down to a deadline, add a world clock or track CPU and memory usage together. The **Status** widget accepts progress updates from your own scripts.
+
+<details>
+<summary>Send a build update from Terminal</summary>
+
+Create a Status card under **Widgets → New widget** and copy its sample command. The app accepts a status, a short message and an optional percentage. It never runs code from the card.
+
+```sh
+dockdock="/Applications/DockDock.app/Contents/MacOS/DockDock"
+"$dockdock" --widget list
+id="REPLACE_WITH_WIDGET_UUID"
+"$dockdock" --widget "$id" running "Tests" 65
+"$dockdock" --widget "$id" success "Passed" 100
+```
+
+</details>
 
 ## Themes
 
@@ -84,6 +99,7 @@ On displays without a notch, open the same tools from the menu bar.
 - **Workspaces** — Pin apps, folders, files and links. Press Control–Option–W to switch layouts.
 - **Live previews** — Hover over an app to see its open windows, switch between them or snap them to either side of the screen.
 - **Music** — Skip tracks, pause or seek in Apple Music and Spotify.
+- **Icons** — Choose the running indicator and its color. Limit magnification to the icon under the pointer.
 - **Panel animations** — Pick an opening style for widgets and window previews.
 
 | Joined | Liquid | Floating |

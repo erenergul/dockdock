@@ -31,9 +31,9 @@ struct PersonalShelf: View {
             if space.creations?.isEmpty != false {
                 Text(
                     tr(
-                        "Kısayol grubu, geri sayım, dünya saati veya sistem kartı oluştur.",
-                        "Create a shortcut group, countdown, world clock or system card.",
-                        "Crea un grupo de atajos, una cuenta atrás, un reloj mundial o una tarjeta del sistema."
+                        "Kısayol grubu, geri sayım, dünya saati, sistem veya komutla güncellenen durum kartı oluştur.",
+                        "Create a shortcut group, countdown, world clock, system or script status card.",
+                        "Crea un grupo de atajos, una cuenta atrás, un reloj mundial o una tarjeta del sistema o de estado."
                     )
                 )
                 .font(.callout).foregroundStyle(.secondary)
@@ -94,6 +94,13 @@ struct PersonalShelf: View {
             Button(tr("Sil", "Delete", "Eliminar"), role: .destructive) {
                 if let i = store.config.spaces.firstIndex(where: { $0.id == item.space }) {
                     store.config.spaces[i].deleteCreation(item.id)
+                    if item.item.kind == .status
+                        && !store.config.spaces.contains(where: {
+                            $0.creation(item.item.key)?.kind == .status
+                        })
+                    {
+                        try? StatusCommand.clear(item.id)
+                    }
                 }
             }
         } message: { item in
@@ -176,6 +183,7 @@ struct WidgetBuilder: View {
             Group {
                 switch draft.kind {
                 case .group: group
+                case .status: StatusSetup(item: draft)
                 case .countdown:
                     VStack(alignment: .leading, spacing: 14) {
                         DatePicker(

@@ -117,6 +117,7 @@ final class WindowPeek {
             dismissal?.cancel()
             return
         }
+        let switching = isOpen
         close()
         hovered = pin.id
         let point = NSEvent.mouseLocation
@@ -130,11 +131,13 @@ final class WindowPeek {
         let edge = store.config.edge
         let mode = store.config.hoverMode
         let transparency = store.config.active.transparency
-        let reveal = ContinuousClock.now + .milliseconds(95)
+        let delay = store.config.previewDelay ?? .normal
+        let timing = delay.timing(switching: switching)
+        let reveal = ContinuousClock.now + .milliseconds(timing.reveal)
         task = Task { [weak self] in
             do {
                 // Skip fly-by icons, then overlap capture startup with the remaining hover delay.
-                try await Task.sleep(for: .milliseconds(45))
+                try await Task.sleep(for: .milliseconds(timing.lookup))
                 guard let self, self.hovered == pin.id, NSEvent.pressedMouseButtons == 0 else { return }
                 @MainActor func showLabel(_ message: String) async throws {
                     try await Task.sleep(until: reveal, clock: .continuous)
@@ -383,6 +386,16 @@ struct PreviewOptions: View {
             picker(
                 tr("Dock simgesinin üzerinde", "On Dock icon hover", "Al pasar sobre el icono del Dock"),
                 mode: $store.config.hoverMode)
+            if store.config.hoverMode != .off || store.config.hoverTitles != false {
+                Picker(
+                    tr("İmleç bekleme süresi", "Hover delay", "Espera del cursor"),
+                    selection: Binding(
+                        get: { store.config.previewDelay ?? .normal },
+                        set: { store.config.previewDelay = $0 })
+                ) {
+                    ForEach(HoverDelay.allCases, id: \.self) { option in Text(option.label).tag(option) }
+                }.pickerStyle(.segmented)
+            }
             picker(
                 tr("Pencere değiştiricide", "In window switcher", "En el selector de ventanas"),
                 mode: $store.config.switcherMode)

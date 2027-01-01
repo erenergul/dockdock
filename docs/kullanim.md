@@ -77,6 +77,7 @@ Bu profil mevcut Claude ayar dosyalarını değiştirmez. İsteğe bağlı durum
 
 **Ayarlar → Pencere önizlemeleri** bölümünde Dock simgeleri ve pencere değiştirici için ayrı ayrı **Kapalı**, **Sabit** veya **Canlı** seç. İlk kullanımda **Ekran kaydı izni iste** düğmesine bas ve macOS’ta DockDock’a izin ver. Sistem isterse uygulamayı yeniden aç.
 
+- **İmleç bekleme süresi** için Hızlı, Normal veya Gecikmeli’yi seç. Hızlı ve Normal modlarda açık bir önizlemeden komşu simgeye geçtiğinde bekleme kısalır. İlk görüntünün ne zaman geleceği macOS’a da bağlıdır.
 - **Dock simgeleri** için Canlı’yı seçip imleci çalışan bir uygulamanın simgesi üzerinde beklet. İlk kareler hazırlanırken imleci simge üzerinde tut. Uygulama adıyla önizleme tek kartta açılır. En fazla sekiz pencereyi yatay kaydırarak inceleyebilirsin.
 - **Pencere değiştiricide** Liste, Kartlar ve Izgara düzenlerinde küçük resimler görünür. Sıkı, Simgeler ve Odaklı düzenlerinde üstte seçili pencerenin önizlemesi yer alır. Ok tuşlarıyla veya imleçle başka bir pencere seç. Ayarlar’daki **Pencere değiştiriciyi aç** düğmesiyle kısayol ayarlamadan deneyebilirsin.
 - **Yeşil nokta** canlı görüntünün geldiğini belirtir. En fazla dört görünür kart saniyede 15 kareye kadar güncellenir. Seçilen karta öncelik verilir. Diğer görünür kartlar sabit kalır. Önizleme kapanınca yayın durur.
@@ -89,6 +90,12 @@ Pano geçmişi ilk açılışta kapalıdır. Açarsan bundan sonra kopyalanan en
 Pencere değiştirici için **⌃⌥Tab** veya **⌥Tab** kısayolunu Ayarlar’dan açabilirsin. Açık masaüstündeki görünür pencereler listelenir. Sabit modda ilk 12 uygun pencere için küçük resim gösterilebilir. Belirli bir pencereyi öne getirmek için Erişilebilirlik gerekir. Bu izin yoksa uygulama öne gelir. Bu seçenekler varsayılan olarak kapalıdır.
 
 ## Görünüm
+
+**Ayarlar → Çalışan uygulama işareti** bölümünde şekil ve renk seç. **Tema rengi** özgün rengi geri getirir. Yalnızca işaret ettiğin simgenin büyümesi için **Komşu simgeleri de büyüt** seçeneğini kapat.
+
+![Çalışan uygulama işaretleri](gallery/indicators.png)
+
+**Küçültme efekti** simgeye ikinci tıklamada çalışır. **Ölçek** ve **Huni** pencerenin çerçevesini simgeye doğru küçültür. Bu efektler görüntü kaydetmez. Hareketi Azalt açıksa ek animasyon gösterilmez. **macOS** varsayılan davranışı korur.
 
 **Ayarlar → Widget ve önizleme açılışı** bölümünde animasyonların üzerine gelerek hareketi izle. Bir stile tıklayarak tüm alanlara uygula. Aşağıdaki örnekler DockDock’un saat ve takvim kartları ile kendi hareket eğrileri kullanılarak yavaşlatılmıştır.
 
@@ -106,8 +113,26 @@ Pencere değiştirici için **⌃⌥Tab** veya **⌥Tab** kısayolunu Ayarlar’
 | Geri sayım | Hedef tarih ve saat. Kart, kalan süreyi ve hedefe ulaşıldığını gösterir. Alarm kurmaz. |
 | Dünya saati | Şehre göre saat dilimi. Karta tıklayarak yerel tarihi de gör. |
 | Sistem | CPU, RAM, pil, boş alan, indirme ve yükleme. İlk iki seçimin Dock’ta, tüm seçimlerin ayrıntı panelinde görünür. |
+| Durum | Kendi betiğinden kısa bir mesaj, durum ve isteğe bağlı ilerleme yüzdesi gönder. |
 
 **Widget’larım** bölümünde kartı tıklayarak Dock’a sabitle veya panelden kaldır. Üç nokta menüsünden düzenle, çoğalt ya da sil. Silme işlemi gruptaki dosyaları etkilemez. Tanımlar, yerel yollar ve web adresleri aynı çalışma alanının ayarlarında saklanır.
+
+### Durum widget’ı
+
+**Widget’lar → Yeni widget → Durum** ile kartı oluştur. **Komutu kopyala** düğmesi, kartın benzersiz kimliğini içeren bir Terminal komutu verir. Kartı kaydettikten sonra bu komutu betiğine ekleyebilirsin.
+
+```sh
+dockdock="/Applications/DockDock.app/Contents/MacOS/DockDock"
+"$dockdock" --widget list
+id="BURAYA_KART_KIMLIGINI_YAZ"
+"$dockdock" --widget "$id" running "Testler çalışıyor" 65
+"$dockdock" --widget "$id" success "Testler geçti" 100
+"$dockdock" --widget "$id" error "Derleme başarısız"
+"$dockdock" --widget "$id" idle "Sırada iş yok"
+"$dockdock" --widget "$id" clear
+```
+
+Her satır ayrı bir örnektir. İlerleme 0 ile 100 arasında bir tam sayıdır. Tek satırlık metin en fazla 512 UTF-8 bayt olabilir. DockDock betik çalıştırmaz. Son mesajı ve zamanını yerel olarak `~/Library/Application Support/DockDock/WidgetStatus/` altında saklar. Bu veriler ayar yedeğine girmez. **Durumu temizle** ile son mesajı sil. Ekranda görünecek metne gizli bilgi koyma.
 
 ## 26 yerleşik widget
 

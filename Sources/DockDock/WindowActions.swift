@@ -81,10 +81,10 @@ struct WindowCommands: View {
 }
 
 extension Store {
-    func clickIcon(_ pin: Pin) {
+    func clickIcon(_ pin: Pin, tile: CGRect? = nil) {
         popover = nil
         if pin.isApp, config.togglesActiveWindow, let app = WindowPeek.runningApp(for: pin.url),
-            AppIconClick.toggle(app)
+            AppIconClick.toggle(app, trace: { MinimizeTrace(app: app, tile: tile, store: self) })
         {
             return
         }
@@ -97,7 +97,7 @@ enum AppIconClick {
     // All displays share the same last window. Never unminimize unrelated windows.
     private static var minimized: [pid_t: AXUIElement] = [:]
 
-    static func toggle(_ app: NSRunningApplication) -> Bool {
+    static func toggle(_ app: NSRunningApplication, trace: () -> MinimizeTrace? = { nil }) -> Bool {
         guard !app.isTerminated else { return false }
         let pid = app.processIdentifier
         let trusted = AXIsProcessTrusted()
@@ -112,7 +112,10 @@ enum AppIconClick {
             return true
         }
         guard app.isActive, !app.isHidden else { return false }
-        return lower(app)
+        let effect = trace()
+        guard lower(app) else { return false }
+        effect?.play()
+        return true
     }
 
     static func lower(_ app: NSRunningApplication) -> Bool {
