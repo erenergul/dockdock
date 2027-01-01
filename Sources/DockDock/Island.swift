@@ -63,14 +63,13 @@ struct IslandGeometry: Equatable {
 }
 
 enum IslandPage: String, CaseIterable {
-    case tasks, focus, music, shelf, calendar, todo, notes, snippets, scores, markets
+    case tasks, focus, music, shelf, calendar, todo, notes, snippets, markets
     var title: String {
         switch self {
         case .calendar: Widget.date.title
         case .todo: tr("Yapılacaklar", "To-do", "Pendientes")
         case .notes: tr("Notlar", "Notes", "Notas")
         case .snippets: tr("Metinler", "Snippets", "Textos")
-        case .scores: tr("Skorlar", "Scores", "Resultados")
         case .markets: tr("Piyasa", "Markets", "Mercados")
         case .tasks: tr("Görevler", "Tasks", "Tareas")
         case .focus: Widget.focus.title
@@ -84,7 +83,6 @@ enum IslandPage: String, CaseIterable {
         case .todo: "checklist"
         case .notes: "note.text"
         case .snippets: "doc.on.doc.fill"
-        case .scores: "sportscourt.fill"
         case .markets: "chart.xyaxis.line"
         case .tasks: "square.stack.3d.up.fill"
         case .focus: "timer"
@@ -98,7 +96,6 @@ enum IslandPage: String, CaseIterable {
         case .todo: Color(hex: 0x85e8cb)
         case .notes: Color(hex: 0xffd479)
         case .snippets: Color(hex: 0x92b8ff)
-        case .scores: Color(hex: 0xa0e385)
         case .markets: Color(hex: 0x69e8cc)
         case .tasks: Color(hex: 0xb7a1ff)
         case .focus: Color(hex: 0xffc373)
@@ -172,7 +169,6 @@ struct IslandEvents {
         current?.page ?? (focusing ? .focus : playing ? .music : .shelf)
     }
     @Published var taskIndex = 0
-    @Published var scoreText = ""
     var open: ((IslandPage?) -> Void)?
     var close: (() -> Void)?
     var hover: ((Bool) -> Void)?
@@ -226,10 +222,6 @@ private final class IslandPanel: NSPanel {
     init(store: Store, status: NSStatusItem) {
         self.store = store
         self.status = status
-        store.islandFeeds.scoreChange = { [weak self] text in
-            self?.state.scoreText = text
-            self?.notify(.quick)
-        }
         state.open = { [weak self] page in self?.show(page) }
         state.close = { [weak self] in self?.collapse() }
         state.hover = { [weak self] inside in self?.hover(inside) }

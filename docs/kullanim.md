@@ -1,0 +1,139 @@
+# DockDock kullanım rehberi
+
+[Proje sayfası](../README.md)
+
+## İlk adımlar
+
+- Açılışta masaüstü paneli görünür. Soldaki **DockDock simgesinden** veya menü çubuğundan ayarlara ulaşabilirsin. Ayar penceresini kapatmak paneli kapatmaz.
+- **Günlük**, **İş** ve **Kod** ile başla. Alan seçmek için ilk simgeyi tıkla veya **⌃⌥W** ile sıradakine geç. **Ayarlar** altında **⌃⌥1–9** kısayollarını ayrıca açabilir, her alana numara atayabilirsin. Kullanımda olan bir numarayı seçmek iki alanın kısayollarını değiştirir. macOS tarafından kaydedilemeyen tuşlar Ayarlar’da listelenir.
+- **Uygulamalar → Ekle** menüsünden uygulama, dosya, klasör veya HTTP(S) bağlantısı sabitle. Mevcut macOS Dock’undaki uygulamaları yeni bir alana aktarabilirsin. İçe aktarma macOS ayarlarını değiştirmez.
+- **Widget’lar** galerisinde bir karta tıklayarak onu ekle veya çıkar. Uygulamaları ve kartları panelin içinde sürükleyerek sırala. Masaüstündeki panelde kartı tıklayarak ayrıntılarını aç. Dosya veya web bağlantılarını doğrudan panele bırakabilirsin.
+- Uygulama simgesine sağ tıklayarak sabitlemeyi kaldırabilir, çalışan uygulamayı gizleyebilir veya kapatabilirsin. Sabitlemeyi kaldırmak diskte dosya silmez. Açık uygulamalar ayrı grupta görünebilir.
+- Paneldeki ince ayırıcıları sürükleyerek simgeleri boyutlandır. Sağ tık menüsüyle konumu, büyütmeyi ve otomatik gizlemeyi ayarla. Panel sığmadığında önce simgeler küçülür, sonra kaydırma devreye girer.
+- **Temalar** bölümünde alan başına 14 görünümden birini seç. Piksel ve Plak temalarında bazı uygulamalar için özel çizimler bulunur. Diğer uygulamalar kendi simgelerini kullanır.
+- **Ayarlar** tüm alanların ekranını, kenarını, boşluğunu ve büyütmesini yönetir. Otomatik gizlemede imleci seçilen kenarın ortasına götür. Tek ekranı veya her ekranda ayrı bir paneli seçebilirsin. macOS Dock’unu otomatik gizlemek için aynı sayfadaki sistem ayarları bağlantısını kullanabilirsin.
+
+![DockDock widget galerisi](dockdock.png)
+
+## DockDock Island
+
+- **Görevler** · Etkin çalışma alanında ilgili ajan kartını aç. Codex, Antigravity ve isteğe bağlı Claude Code bağlantısının sunduğu başlıklar gösterilir. Birden fazla görev varsa sıra 15 saniyede bir değişir. Ekran paylaşmadan önce **Ayarlar → DockDock Island → Çentikte görev adlarını gizle** seçeneğini kullan.
+- **Müzik** · Müzik sekmesinden Music veya Spotify’ı bir kez seç. macOS isterse Otomasyon iznini onayla. Oynatıcı seçimi yeniden başlatmada hatırlanır. Parça duraklatıldığında satır kapanır. Bağlantıyı keserek seçimi kaldırabilirsin.
+- **Kamera** · İmleç fiziksel kamera alanında görünmeyebilir. Çentik boşken kameranın hemen altındaki çizgiye tıkla. Görev veya müzik varsa görünen satırı seç. Menü çubuğundan **Çentiği aç** komutu da kullanılabilir.
+- **Görünüm** · Canlı satırları **Ayarlar → DockDock Island** bölümünde kapatabilirsin. Liquid Glass için macOS 26 ve uyumlu SDK gerekir. Daha eski sürümlerde sistemin yarı saydam yüzeyi kullanılır.
+
+Çentiği açtıktan sonra iğneyle paneli sabitleyebilir, oklarla menü çubuğuna küçültebilirsin. Geri dönmek için DockDock menüsünden **Çentiğe geri getir** seçeneğini kullan. **Ayarlar → DockDock Island** bölümünde sekmelerin sırasını ve imleçle açılma davranışını değiştirebilirsin.
+
+| Görevler | Odak |
+| --- | --- |
+| ![Görevler](island-tasks.png) | ![Odak](island-focus.png) |
+| **Yapılacaklar** | **Notlar** |
+| ![Yerel görevler](island-todo.png) | ![Notlar](island-notes.png) |
+
+- **Takvim** bir aya göz atmanı, seçilen günü ya da gelecek yedi günü görmeni sağlar. Sonraki bir saat içinde başlayan toplantıların geri sayımı çentikte görünür. Tanınan HTTPS bağlantılarında Katıl düğmesi Google Meet, Zoom, Teams veya Webex adresini açar. Sağdaki Anımsatıcılar listesi açık işleri gösterir ve seçilen günden bağımsızdır.
+- **Yapılacaklar** içinde yerel işler oluştur, grupla, sırala ve tamamla. Ayrı Anımsatıcılar görünümünde yapılan değişiklikler macOS’a yazılır.
+- **Notlar** ve **Metinler** arama ve tek tıkla kopyalama sunar. Artı düğmesiyle eklenen kayıtlar ve yerel işler `~/Library/Application Support/DockDock/island-items.json` içinde düz metin olarak saklanır. Bu dosya ayar yedeğine girmez. Parola ve gizli anahtar saklamak için kullanma. Hızlı not, Dock’taki ortak notu açar. Apple Notlar eşitlemesi yoktur.
+- **Odak** için 1 saniye ile 60 dakika arasında süre belirle. **Pomodoro** ile 1–90 dakikalık çalışma, 1–30 dakikalık mola ve 1–12 tur seç. Mola ve sonraki tur otomatik başlar. Atla düğmesi bir sonraki aşamaya geçer.
+- **Müzik** alanında Music ve Spotify süre bilgisi verdiğinde ilerleme çubuğuyla parçada konum seçebilirsin. Görevler ve Raf, ana Dock’la aynı verileri kullanır.
+- **Piyasa** bölümünde sembolü yazıp **İzle** düğmesine bas. Yahoo Finance’e seçili sembol ve dönem gönderilir. En fazla 12 sembol saklanır. Yalnızca seçili sembol yenilenir. Listeden çıkar komutuyla son sembolü kaldırınca istekler durur.
+
+## Dosya rafı ve odak
+
+- **Widget’lar → Dosya Rafı** ile seçili çalışma alanına bir raf ekle. Dosya ve klasörleri raf simgesine veya açık karta bırak. **Ekle** ile Finder’dan da seçebilirsin. Adıyla ara, tıklayarak aç veya büyüteçle Finder’da göster. Dosyayı başka bir uygulamaya sürükleyebilirsin.
+- Raf yerel dosya yollarını saklar. Aynı öğeyi yeniden bıraktığında listenin başına gelir. Eksi düğmesi yalnızca raftaki kaydı kaldırır. Bir dosya taşınmışsa eski kaydı kaldırıp yeni konumdan yeniden ekle. Widget’ı kaldırıp eklediğinde listen korunur.
+- **Odak** çalışırken DockDock’u kapatsan da bitiş zamanı korunur. Duraklatılan oturum aynı sürede kalır. Uygulama kapalıyken biten oturum sonraki açılışta sessizce tamamlanmış görünür.
+
+## Görevler ve kullanım kotası
+
+Codex ve Antigravity açıkken Dock’ta ayrı kartlarla görünür. Kartlar tüm çalışma alanlarında başlangıçta etkindir. **Widget’lar** bölümünden her alan için ayrı ayrı kapatabilir veya açabilirsin. Bir kartı sürükleyerek yerini değiştir. Uygulamadan çıktığında kart gizlenir, yeniden açtığında eski yerine döner.
+
+- Kartta ilk aktif görev, görev sayısı ve kalan 5 saatlik kota görünür. Antigravity kartında öncelik Gemini kotasındadır. Tıklayarak etkin görevleri, model gruplarını, haftalık kotayı, varsa yenilenme zamanını ve son veri saatini gör. Yüzde görevin ilerlemesini göstermez.
+- Görev başlıkları ekranda görünür. Ekran paylaşmadan önce istersen **Widget’lar** bölümünden ilgili kartları kapat. Uygulama kapandığında veya kartı kaldırdığında izleme durur.
+- Codex kartı yerel görev kayıtlarından ve oturum günlüklerindeki son kota bildiriminden beslenir. Kayıt yeni değilse **Son veri** saatini dikkate al. Kota penceresi sona erdiğinde yeni bir ölçüm gelene kadar yüzde boş kalır.
+- Antigravity görevleri yerel özetlerden gelir. Kota için [Google Antigravity CLI](https://antigravity.google/docs/getting-started/?app=antigravity&tab=cli) ve açık bir oturum gerekir. DockDock, Google imzalı `agy` aracını kendi Tools dizininde, `~/.local/bin`, `/opt/homebrew/bin` veya `/usr/local/bin` altında arar. [Kota sorgusu](https://antigravity.google/docs/cli/commands/usage/) Google hizmetine bağlanır ve CLI oturumunun kotalarını döndürür. Masaüstü ve CLI hesapları farklıysa değerler değişebilir.
+
+### Görevler ve Claude Code
+
+Codex, Antigravity ve Claude Code kartlarında izlenen bir görevin bitişi 90 saniye gösterilir. Bildirimler isteğe bağlıdır. Veri yoksa kota boş kalır. 15 dakikadan eski ölçümlerde uyarı gösterilir. Dört saniyelik kontrollerin arasına sığan kısa görevler kaçabilir.
+
+Claude Code için kartı ekle, **Ayarlar → Claude Code** bölümünü genişlet ve **Bağlantı dosyasını oluştur** düğmesine bas. Kalan kota için profili oluşturmadan önce durum satırını etkinleştir. Ardından proje klasöründe çalıştır.
+
+```sh
+claude --settings "$HOME/Library/Application Support/DockDock/ClaudeCode/dockdock.json"
+```
+
+Bu profil mevcut Claude ayar dosyalarını değiştirmez. İsteğe bağlı durum satırı seçili oturumun durum satırını değiştirir. Oturum veya klasör adı, durum, zaman ve varsa kota bilgisi aynı klasörde saklanır. DockDock istem metnini kaydetmez. Uygulamayı taşırsan profili yeniden oluştur. Bağlantıyı kullanmamak için Claude Code’u profil argümanı olmadan başlat. Entegrasyon [Claude Code olaylarını](https://code.claude.com/docs/en/hooks) ve [durum satırı verilerini](https://code.claude.com/docs/en/statusline) kullanır.
+
+## Pencere önizlemeleri
+
+**Ayarlar → Pencere önizlemeleri** bölümünde Dock simgeleri ve pencere değiştirici için ayrı ayrı **Kapalı**, **Sabit** veya **Canlı** seç. İlk kullanımda **Ekran kaydı izni iste** düğmesine bas ve macOS’ta DockDock’a izin ver. Sistem isterse uygulamayı yeniden aç.
+
+- **Dock simgeleri** için Canlı’yı seçip imleci çalışan bir uygulamanın simgesi üzerinde beklet. İlk kareler hazırlanırken imleci simge üzerinde tut. Uygulama adıyla önizleme tek kartta açılır. En fazla sekiz pencereyi yatay kaydırarak inceleyebilirsin.
+- **Pencere değiştiricide** Liste, Kartlar ve Izgara düzenlerinde küçük resimler görünür. Sıkı, Simgeler ve Odaklı düzenlerinde üstte seçili pencerenin önizlemesi yer alır. Ok tuşlarıyla veya imleçle başka bir pencere seç. Ayarlar’daki **Pencere değiştiriciyi aç** düğmesiyle kısayol ayarlamadan deneyebilirsin.
+- **Yeşil nokta** canlı görüntünün geldiğini belirtir. En fazla dört görünür kart saniyede 15 kareye kadar güncellenir. Seçilen karta öncelik verilir. Diğer görünür kartlar sabit kalır. Önizleme kapanınca yayın durur.
+- DockDock sesi almaz, görüntüleri diske yazmaz ve ağ üzerinden paylaşmaz. Küçültülmüş pencereler ve diğer masaüstleri listeye alınmaz. Görüntü alınamazsa uygulama simgesi veya sabit küçük resim görünebilir.
+
+## Kısayollar
+
+Pano geçmişi ilk açılışta kapalıdır. Açarsan bundan sonra kopyalanan en fazla 20 metin, HTTP(S) bağlantısı veya görsel yalnızca bellekte tutulur. Metin sınırı 32 KiB, PNG veya TIFF sınırı 3 MB. Gizli veya geçici olarak işaretlenen içerikler atlanır. Bu işaretler her uygulamada bulunmaz ve geçmiş hassas bilgiler içerebilir. Geçmişi kapatınca veya uygulamadan çıkınca saklanan öğeler silinir. **⌃⌥V** ile ara ve tekrar kopyalamak için bir öğeye tıkla.
+
+Pencere değiştirici için **⌃⌥Tab** veya **⌥Tab** kısayolunu Ayarlar’dan açabilirsin. Açık masaüstündeki görünür pencereler listelenir. Sabit modda ilk 12 uygun pencere için küçük resim gösterilebilir. Belirli bir pencereyi öne getirmek için Erişilebilirlik gerekir. Bu izin yoksa uygulama öne gelir. Bu seçenekler varsayılan olarak kapalıdır.
+
+## Görünüm
+
+**Ayarlar → Widget ve önizleme açılışı** bölümünde animasyonların üzerine gelerek hareketi izle. Bir stile tıklayarak tüm alanlara uygula. Aşağıdaki örnekler DockDock’un saat ve takvim kartları ile kendi hareket eğrileri kullanılarak yavaşlatılmıştır.
+
+| Bitişik | Sıvı | Yüzen kart |
+| --- | --- | --- |
+| ![Bitişik](open-joined.gif) | ![Sıvı](open-liquid.gif) | ![Yüzen kart](open-floating.gif) |
+
+## Özel widget’lar
+
+**Widget’lar → Yeni widget** ile seçili çalışma alanına bir kart ekle. Adını yaz, rengini ve türünü seç. Üst bölümdeki önizleme düzenleme sırasında güncellenir. Aynı türden birden fazla kart oluşturabilirsin.
+
+| Tür | Neyi seçebilirsin? |
+| --- | --- |
+| Kısayol grubu | Uygulamalar, dosyalar, klasörler ve HTTP veya HTTPS adresleri. Bir öğeye tıklayarak aç. |
+| Geri sayım | Hedef tarih ve saat. Kart, kalan süreyi ve hedefe ulaşıldığını gösterir. Alarm kurmaz. |
+| Dünya saati | Şehre göre saat dilimi. Karta tıklayarak yerel tarihi de gör. |
+| Sistem | CPU, RAM, pil, boş alan, indirme ve yükleme. İlk iki seçimin Dock’ta, tüm seçimlerin ayrıntı panelinde görünür. |
+
+**Widget’larım** bölümünde kartı tıklayarak Dock’a sabitle veya panelden kaldır. Üç nokta menüsünden düzenle, çoğalt ya da sil. Silme işlemi gruptaki dosyaları etkilemez. Tanımlar, yerel yollar ve web adresleri aynı çalışma alanının ayarlarında saklanır.
+
+## 26 yerleşik widget
+
+| Kart | İşlev |
+| --- | --- |
+| Şimdi çalıyor | Music veya Spotify’a isteğe bağlı bağlanır. Oynatıcı açıkken önceki, başlat, duraklat ve sonraki komutları kullanılabilir. |
+| Takvim | Ay görünümü, seçili gün ve yedi günlük etkinlik listesi |
+| Saat | İstanbul, Londra, New York ve Tokyo saatleri, odak süresi ve kronometre |
+| Hava durumu | Şehir seçimi, sıcaklık, rüzgâr ve nem |
+| Su takibi | Her gün sıfırlanan bardak sayacı |
+| Odak | 5, 15, 25 veya 50 dakika ve yeniden açılışta korunan oturum |
+| Codex, Antigravity, Claude Code | Aktif görevler, kalan kotalar ve yenilenme zamanı |
+| Kod araçları | Desteklenen açık geliştirme uygulamalarını gösterir ve öne getirir. |
+| Bellek, pil, depolama | Sistem verileri. Bellek oranı etkin, sabitlenmiş ve sıkıştırılmış sayfalardan hesaplanan bir tahmindir. |
+| Kestirmeler | Sistem Ayarları, odak sayacı, Hesap Makinesi ve Etkinlik Monitörü |
+| İndirilenler | En son değişen yedi öğe |
+| Anımsatıcılar | Açık işleri listeleme, ekleme ve tamamlama |
+| Ses karıştırıcı | Çıkış aygıtı ve desteklenen oynatıcıların sesleri |
+| Klasörler | Dosyalarda arama, gezinme ve sürükleme |
+| Dosya Rafı | Çalışma alanına özel dosya ve klasörler, arama, sürükleme ve Finder’da gösterme |
+| Renk seçici | Ekrandan renk örnekleme ve HEX kodunu kopyalama |
+| Hızlı not | Bu Mac’te saklanan ortak not |
+| CPU grafiği, sistem halkaları, ağ hızı | Son 30 işlemci örneği, işlemci ve bellek oranı, `en` ile başlayan ağ arayüzlerinde saniye başına aktarılan veri |
+| Pano geçmişi | İsteğe bağlı arama, türe göre süzme ve tekrar kopyalama |
+| Pencere değiştirici | Görünür uygulama pencereleri, sabit ve canlı önizlemeler |
+
+## Gizlilik ve izinler
+
+Pencere önizlemeleri için Ekran Kaydı, tek tek pencereleri yönetmek için Erişilebilirlik izni gerekir. Takvim ve Anımsatıcılar erişimini ilgili araçlardan açabilirsin. Anımsatıcılar sekmesinde eklenen veya tamamlanan işler macOS’a kaydedilir.
+
+Ayarlar `~/Library/Application Support/DockDock/config.json` içinde yerel tutulur.
+Dosya yolları ve web adresleri bu dosyada düz metindir. Kişisel ayar dosyanı hata raporlarına ekleme.
+Hızlı not, Odak oturumu, su sayacı ve varsa seçilen şehir macOS kullanıcı tercihleri içinde saklanır. Notlar şifreli bir kasa değildir. Takvim, İndirilenler ve müzik erişimleri ilgili özelliği kullandığında macOS izni gerektirebilir.
+Hava durumu özelliği bağlanmayı seçtiğinde girdiğin şehri ve o şehrin koordinatlarını [Open-Meteo](https://open-meteo.com/) hizmetine iletir. Cihazın konumunu almaz. Kart etkinken verileri yaklaşık 30 dakikada bir yeniler. Bağlantıyı kesmek için kartı açıp şehri unut. Veriler [Open-Meteo](https://open-meteo.com/en/docs) ve [GeoNames](https://www.geonames.org/) tarafından [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ile sağlanır. Ücretsiz servis ticari olmayan kullanım içindir. Ticari bir dağıtım hazırlıyorsan [servis koşullarını](https://open-meteo.com/en/terms) incele.
+
+Piyasa sekmesinde sembol eklersen seçili sembol ve dönem Yahoo Finance’e gönderilir. Fiyatlar gecikmeli olabilir. Son sembolü listeden çıkardığında sorgular durur.
+
+**Ayarlar → Yedekle** çalışma alanlarını, ayarları ve sabitlenmiş öğelerin yollarını JSON dosyasına kaydeder. Yedek kişisel dosya yolları içerebilir. Dosya içerikleri ve yerel notlar yedeğe girmez.

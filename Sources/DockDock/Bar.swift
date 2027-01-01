@@ -198,7 +198,7 @@ struct DockBar: View {
             slots: m.keys + ["separator"] + m.extra.map { $0.id.uuidString }, over: hover,
             fraction: fraction,
             maximum: reduceMotion || !store.config.magnify
-                ? 1 : min(store.config.zoom ?? 1.28, 1 + (m.padding * 2 + 2) / m.size))
+                ? 1 : min(store.config.zoom ?? 1.28, 1 + (m.padding * 2 + 2) / Double(m.size)))
         let layout =
             m.vertical
             ? AnyLayout(VStackLayout(spacing: m.gap)) : AnyLayout(HStackLayout(spacing: m.gap))

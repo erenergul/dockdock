@@ -1017,7 +1017,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             store.islandLibrary.save(
                 .init(kind: .note, name: "Günün planı", body: "Saat 14.00 · Tasarım değerlendirmesi"))
             store.islandFeeds.demo()
-            for page in [IslandPage.calendar, .todo, .notes, .snippets, .scores, .markets] {
+            for page in [IslandPage.calendar, .todo, .notes, .snippets, .markets] {
                 try await tab(page)
                 try await save(window, "island-" + page.rawValue)
                 guard window.isVisible && window.frame.maxY == compact.maxY else {
@@ -1027,7 +1027,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             try await tab(.shelf)
             try await save(window, "island-empty")
             try await tab(.tasks)
-            print("All ten fixed tab targets verified")
+            print("All \(IslandPage.allCases.count) fixed tab targets verified")
             island.collapse(immediate: true)
             let urls = ["README.md", "Sources"].map {
                 URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent($0)

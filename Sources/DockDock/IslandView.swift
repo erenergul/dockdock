@@ -42,9 +42,9 @@ struct IslandSettings: View {
                     isOn: $store.config.islandHover.defaultFalse)
                 Toggle(
                     tr(
-                        "Görev, odak ve skor bildirimlerini çentikte göster",
-                        "Show task, focus and score updates in the Island",
-                        "Mostrar avisos de tareas, concentración y resultados"),
+                        "Görev ve odak bildirimlerini çentikte göster",
+                        "Show task and focus updates in the Island",
+                        "Mostrar avisos de tareas y concentración"),
                     isOn: $store.config.islandNotices.defaultTrue)
                 Toggle(
                     tr(
@@ -172,7 +172,7 @@ struct IslandSurface: View {
                                     IslandWriting(
                                         library: store.islandLibrary, store: store,
                                         kind: state.page == .notes ? .note : .snippet)
-                                case .scores, .markets: IslandLive(feeds: store.islandFeeds, page: state.page)
+                                case .markets: IslandMarkets(feeds: store.islandFeeds)
                                 case .music: IslandMusic(media: media)
                                 case .shelf: IslandFiles(store: store, close: { state.close?() })
                                 }
@@ -395,18 +395,16 @@ struct IslandSurface: View {
 
     private func notice(_ widget: Widget) -> some View {
         Button {
-            state.open?(widget == .focus ? .focus : widget == .quick ? .scores : .tasks)
+            state.open?(widget == .focus ? .focus : .tasks)
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.mint).font(.title2)
-                Text(widget == .quick ? IslandPage.scores.title : widget.title).fontWeight(.semibold)
+                Text(widget.title).fontWeight(.semibold)
                 Text(
-                    widget == .quick
-                        ? state.scoreText
-                        : widget == .focus
-                            ? (store.focus.plan != nil
-                                ? store.focus.status : tr("Süre doldu", "Time’s up", "Tiempo agotado"))
-                            : tr("Görev sona erdi", "Task ended", "Tarea finalizada")
+                    widget == .focus
+                        ? (store.focus.plan != nil
+                            ? store.focus.status : tr("Süre doldu", "Time’s up", "Tiempo agotado"))
+                        : tr("Görev sona erdi", "Task ended", "Tarea finalizada")
                 )
                 .foregroundStyle(.secondary)
                 Spacer()

@@ -55,10 +55,10 @@ final class Island95Tests: XCTestCase {
         XCTAssertFalse(SprintPlan(focus: 30, rest: 5, rounds: 0).valid)
     }
     func testReorderKeepsNewTabsAndIgnoresUnknowns() {
-        let order = IslandPage.ordered(["todo", "todo", "unknown", "scores", "tasks"])
-        XCTAssertEqual(Array(order.prefix(3)), [.todo, .scores, .tasks])
+        let order = IslandPage.ordered(["todo", "todo", "unknown", "scores", "tasks", "markets"])
+        XCTAssertEqual(Array(order.prefix(3)), [.todo, .tasks, .markets])
         XCTAssertEqual(Set(order), Set(IslandPage.allCases))
-        XCTAssertEqual(order.count, 10)
+        XCTAssertEqual(order.count, 9)
     }
     func testActivityRotation() {
         var rotation = IslandRotation()
@@ -126,23 +126,23 @@ final class Island95Tests: XCTestCase {
         XCTAssertEqual(quote.points, [101, 103, 110])
         XCTAssertThrowsError(try IslandQuote.decode(Data("{}".utf8)))
     }
-    func testTeamOrderAndState() throws {
-        let sample = Data(
-            #"{"events":[{"id":"1","status":{"type":{"state":"in","shortDetail":"40"}},"competitions":[{"competitors":[{"homeAway":"away","team":{"abbreviation":"B"},"score":"1"},{"homeAway":"home","team":{"abbreviation":"A"},"score":"3"}]}]}]}"#
-                .utf8)
-        let result = try IslandGame.decode(sample)
-        XCTAssertEqual(result.first?.compact, "A 3 : 1 B")
-        XCTAssertEqual(result.first?.live, true)
-        XCTAssertThrowsError(try IslandGame.decode(Data("[]".utf8)))
+    @MainActor func testRetiredFeedPreferenceCannotStartMarketRequests() async throws {
+        let suite = "DockDockTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("soccer/tur.1", forKey: "scoreLeague")
+        let feeds = IslandFeeds(defaults: defaults)
+        feeds.tick(now: .now)
+        XCTAssertFalse(feeds.loading)
+        XCTAssertTrue(feeds.current.isEmpty)
+        XCTAssertNil(feeds.quote)
     }
     func testProviderResponseFixtures() throws {
         guard let path = ProcessInfo.processInfo.environment["DOCKDOCK_TEST_FEED_DIR"] else {
             throw XCTSkip("Optional snapshots from public feeds")
         }
         let dir = URL(fileURLWithPath: path)
-        let games = try IslandGame.decode(Data(contentsOf: dir.appendingPathComponent("games.json")))
         let price = try IslandQuote.decode(Data(contentsOf: dir.appendingPathComponent("msft.json")))
-        XCTAssertFalse(games.isEmpty)
         XCTAssertEqual(price.symbol, "MSFT")
         XCTAssertFalse(price.points.isEmpty)
     }

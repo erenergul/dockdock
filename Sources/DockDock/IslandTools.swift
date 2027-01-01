@@ -578,10 +578,7 @@ struct IslandActivity: Equatable {
             result.append(.init(page: .tasks, left: "◈ \(count)", right: IslandPage.tasks.title))
         }
         let feeds = store.islandFeeds
-        if let game = feeds.match, !feeds.errors.contains(.scores) {
-            result.append(.init(page: .scores, left: game.home + "·" + game.away, right: game.score))
-        }
-        if let quote = feeds.quote, !feeds.errors.contains(.markets) {
+        if let quote = feeds.quote, !feeds.failed {
             result.append(
                 .init(page: .markets, left: quote.symbol, right: String(format: "%+.1f%%", quote.change)))
         }
