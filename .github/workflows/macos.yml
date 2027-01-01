@@ -1,0 +1,21 @@
+name: macOS
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: swift test
+      - run: UNIVERSAL=1 Scripts/build.sh
+      - run: codesign --verify --strict --all-architectures dist/DockDock.app
+      - run: Scripts/source.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DockDock-source
+          path: dist/*-Source.zip
+          if-no-files-found: error

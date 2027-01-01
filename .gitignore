@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+.swiftpm/
+.local/
+dist/
+*.xcuserstate
+xcuserdata/
+
+# Private product research, kept outside the public release
+/docs/yapay-zeka.md

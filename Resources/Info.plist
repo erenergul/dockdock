@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>DockDock</string>
+	<key>CFBundleIconFile</key>
+	<string>DockDock.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.dockdock.launcher</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>tr</string>
+		<string>en</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>DockDock</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.9.7</string>
+	<key>CFBundleVersion</key>
+	<string>20</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>DockDock controls playback and volume in Music, Spotify or VLC when you connect a player.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>DockDock displays upcoming events in your calendar widget when you connect Calendar.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>DockDock lists recent files when you open the Downloads widget.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 DockDock contributors · GPL-3.0-only</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>DockDock lists incomplete reminders and lets you add or complete them in the Reminders widget.</string>
+</dict>
+</plist>
