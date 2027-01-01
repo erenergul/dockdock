@@ -476,9 +476,7 @@ struct Editor: View {
                 tr(
                     "Tam ekranda DockDock’u gizle", "Hide DockDock in full screen",
                     "Ocultar DockDock en pantalla completa"),
-                isOn: Binding(
-                    get: { store.config.hideFullScreen == true },
-                    set: { store.config.hideFullScreen = $0 }))
+                isOn: $store.config.hideFullScreen.defaultTrue)
             ClipboardSwitch(store: store)
             Toggle(
                 tr(
@@ -536,9 +534,14 @@ struct Editor: View {
                 isOn: $store.config.browseFolders.defaultTrue)
             Toggle(
                 tr(
-                    "Öndeki uygulamaya tıklayınca gizle", "Click the frontmost app to hide it",
-                    "Ocultar la app activa al pulsarla"),
-                isOn: $store.config.hideFrontOnClick.defaultFalse)
+                    "Simgeye tekrar tıklayınca etkin pencereyi küçült",
+                    "Click the icon again to minimize the active window",
+                    "Volver a pulsar el icono para minimizar la ventana activa"),
+                isOn: $store.config.hideFrontOnClick.defaultTrue)
+            .help(tr(
+                "Erişilebilirlik izni yoksa uygulama gizlenir. Simgeye tekrar tıklayarak geri getir.",
+                "Without Accessibility access, the app is hidden. Click again to bring it back.",
+                "Sin acceso a Accesibilidad, se oculta la app. Vuelve a pulsar para mostrarla."))
             Toggle(
                 tr("Simge adlarını göster", "Show icon labels", "Mostrar etiquetas"),
                 isOn: $store.config.hoverTitles.defaultTrue)

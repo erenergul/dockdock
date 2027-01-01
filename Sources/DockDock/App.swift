@@ -27,6 +27,7 @@ struct DockDock {
         let app = NSApplication.shared
         if CommandLine.arguments.contains("--preview-status") {
             print("ScreenCapture:", CGPreflightScreenCaptureAccess() ? "allowed" : "permission required")
+            print("Accessibility:", AXIsProcessTrusted() ? "allowed" : "permission required")
             return
         }
         let delegate = AppDelegate()
@@ -113,6 +114,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var keysReady = false
     private var recordingShortcut = false
     private var concealed = false
+    private var fullScreenDisplays: [CGRect] = []
+    private var hiddenByFullScreen: Bool {
+        guard store.config.hidesInFullScreen, let screen = dockScreen else { return false }
+        return (owner ?? self).fullScreenDisplays.contains(screen.frame)
+    }
     private var hasOverlap = false
     private var lastWindowCheck: TimeInterval = -.infinity
     private var outsideSince: TimeInterval?
@@ -197,6 +203,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.ticks += 1
+                // Some video players enter full screen without switching Spaces.
+                if !preview, self.refreshFullScreenDisplays() { self.position() }
                 self.island?.tick()
                 if !preview && self.ticks.isMultiple(of: 2) {
                     self.updateTools()
@@ -586,6 +594,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func runShortcut(_ id: UInt32) {
         guard registeredKeys[id] != nil else { return }
         if id == 22 {
+            guard !hiddenByFullScreen else { return }
             if store.hidden { store.hidden = false }
             concealed = false
             updateVisibility()
@@ -626,6 +635,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showCard(_ widget: Widget) {
+        guard !hiddenByFullScreen else { return }
         if store.hidden { store.hidden = false }
         concealed = false
         updateVisibility()
@@ -771,10 +781,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.isReleasedWhenClosed = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.collectionBehavior = store.config.dockBehavior
     }
 
     @objc private func refresh(_ notification: Notification) {
+        if notification.name == NSWorkspace.didTerminateApplicationNotification,
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+            AppIconClick.forget(app)
+        }
         if notification.name == NSWorkspace.activeSpaceDidChangeNotification
             || notification.name == NSApplication.didChangeScreenParametersNotification
         {
@@ -805,7 +819,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openIsland() {
         DispatchQueue.main.async { [weak self] in
             guard let self, let screen = self.dockScreen else { return }
-            self.island?.position(preferred: screen)
+            self.island?.position(preferred: screen, fullScreenDisplays: self.fullScreenDisplays)
             self.island?.show()
         }
     }
@@ -829,18 +843,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc private func nextSpace() { store.config.next() }
 
+    @discardableResult
+    private func refreshFullScreenDisplays() -> Bool {
+        let displays = store.config.hidesInFullScreen ? Obstruction.fullScreenDisplays() : []
+        guard fullScreenDisplays != displays else { return false }
+        fullScreenDisplays = displays
+        return true
+    }
+
     private func position() {
         guard let screen = dockScreen else { return }
         if owner == nil {
+            refreshFullScreenDisplays()
             updateShortcuts()
             reconcileDisplays(base: screen)
-            island?.position(preferred: screen)
+            island?.position(preferred: screen, fullScreenDisplays: fullScreenDisplays)
         }
         let config = store.config
-        panel.collectionBehavior =
-            config.hideFullScreen == true
-            ? [.canJoinAllSpaces, .fullScreenNone, .ignoresCycle]
-            : [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.collectionBehavior = config.dockBehavior
         let frame = screen.visibleFrame
         let limit = max(80, (config.edge == .bottom ? frame.width : frame.height) - 32)
         let metrics = Metrics(store, limit: limit)
@@ -873,7 +893,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.setFrame(visibleFrame, display: true)
         outsideSince = nil
         lastWindowCheck = -.infinity
-        if config.visibility == .always || store.hidden {
+        if config.visibility == .always || store.hidden || hiddenByFullScreen {
             hoverTimer?.invalidate()
             hoverTimer = nil
             concealed = false
@@ -917,8 +937,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func updateVisibility() {
-        if store.hidden || concealed {
+        if store.hidden || concealed || hiddenByFullScreen {
             store.peek.close()
+            if hiddenByFullScreen { store.cards.dismiss(immediately: true) }
             store.popover = nil
             panel.orderOut(nil)
         } else {

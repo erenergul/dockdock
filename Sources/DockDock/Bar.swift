@@ -57,10 +57,8 @@ struct Launcher: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { bounce = false }
             if pinned, store.config.browseFolders != false, pin.isBrowsable, !preview {
                 store.browse(pin, local: tileFrame)
-            } else if store.config.hideFrontOnClick == true, pin.isApp,
-                let app = WindowPeek.runningApp(for: pin.url), app.isActive
-            {
-                app.hide()
+            } else if !preview {
+                store.clickIcon(pin)
             } else {
                 store.open(pin)
             }
@@ -250,7 +248,7 @@ struct DockBar: View {
             }
             if !m.overflow.isEmpty {
                 Menu {
-                    ForEach(m.overflow) { pin in Button(pin.title) { store.open(pin) } }
+                    ForEach(m.overflow) { pin in Button(pin.title) { store.clickIcon(pin) } }
                 } label: {
                     Text("+\(m.overflow.count)").font(.headline).frame(width: m.size, height: m.size)
                         .background(space.theme.ink.opacity(0.12), in: Circle())

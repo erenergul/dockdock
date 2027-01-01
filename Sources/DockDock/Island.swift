@@ -249,7 +249,7 @@ private final class IslandPanel: NSPanel {
         }
     }
 
-    func position(preferred: NSScreen) {
+    func position(preferred: NSScreen, fullScreenDisplays: [CGRect]) {
         guard store.config.islandEnabled != false else {
             shutdown()
             store.islandFeeds.suspend()
@@ -270,10 +270,11 @@ private final class IslandPanel: NSPanel {
                 screen: fallback.frame, visible: fallback.visibleFrame, inset: 0, left: nil, right: nil,
                 button: button?.frame)
         }
-        let behavior: NSWindow.CollectionBehavior =
-            store.config.hideFullScreen == true
-            ? [.canJoinAllSpaces, .fullScreenNone, .ignoresCycle]
-            : [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        if fullScreenDisplays.contains(layout.screen) {
+            if panel != nil { shutdown() }
+            return
+        }
+        let behavior = store.config.dockBehavior
         // The fallback status item can move when its timer changes width.
         // Keep the current panel fixed while the user is interacting with it.
         if let old = geometry, let panel,

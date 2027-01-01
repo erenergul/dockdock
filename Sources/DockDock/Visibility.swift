@@ -12,6 +12,13 @@ enum VisibilityRule: CaseIterable {
 }
 
 extension Configuration {
+    var hidesInFullScreen: Bool { hideFullScreen != false }
+    var togglesActiveWindow: Bool { hideFrontOnClick != false }
+    var dockBehavior: NSWindow.CollectionBehavior {
+        hidesInFullScreen
+            ? [.canJoinAllSpaces, .fullScreenNone, .ignoresCycle]
+            : [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+    }
     var visibility: VisibilityRule {
         get { intelligentHide == true ? .overlap : (autoHide ? .automatic : .always) }
         set {
@@ -22,6 +29,42 @@ extension Configuration {
 }
 
 enum Obstruction {
+    // Full-screen windows may leave only the camera strip uncovered. A zoomed
+    // desktop window stops at the menu bar or system Dock instead.
+    static func fillsDisplay(_ bounds: CGRect, screen: CGRect, inset: CGFloat, primaryHeight: CGFloat) -> Bool
+    {
+        let top = primaryHeight - screen.maxY
+        let bottom = primaryHeight - screen.minY
+        return abs(bounds.minX - screen.minX) < 1 && abs(bounds.maxX - screen.maxX) < 1
+            && abs(bounds.maxY - bottom) < 1
+            && (abs(bounds.minY - top) < 1 || abs(bounds.minY - top - inset) < 1)
+    }
+
+    @MainActor static func fullScreenDisplays() -> [CGRect] {
+        let screens = NSScreen.screens
+        guard let height = screens.first?.frame.height,
+            let windows = CGWindowListCopyWindowInfo(
+                [.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]]
+        else { return [] }
+        return screens.compactMap { screen in
+            let frame = screen.frame
+            let inset = screen.safeAreaInsets.top
+            let full = windows.contains { item in
+                guard item[kCGWindowLayer as String] as? Int == 0,
+                    let pid = item[kCGWindowOwnerPID as String] as? pid_t,
+                    pid != ProcessInfo.processInfo.processIdentifier,
+                    (item[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                    let dictionary = item[kCGWindowBounds as String] as? NSDictionary,
+                    let bounds = CGRect(dictionaryRepresentation: dictionary),
+                    fillsDisplay(bounds, screen: frame, inset: inset, primaryHeight: height)
+                else { return false }
+                return NSRunningApplication(processIdentifier: pid)?.activationPolicy == .regular
+            }
+            return full ? frame : nil
+        }
+    }
+
     static func intersects(_ bounds: CGRect, dock: CGRect, primaryHeight: CGFloat) -> Bool {
         // Window Server coordinates start at the top left of the primary display.
         let appKit = CGRect(

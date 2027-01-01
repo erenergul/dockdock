@@ -79,3 +79,77 @@ struct WindowCommands: View {
         }
     }
 }
+
+extension Store {
+    func clickIcon(_ pin: Pin) {
+        popover = nil
+        if pin.isApp, config.togglesActiveWindow, let app = WindowPeek.runningApp(for: pin.url),
+            AppIconClick.toggle(app)
+        {
+            return
+        }
+        open(pin)
+    }
+}
+
+@MainActor
+enum AppIconClick {
+    // All displays share the same last window. Never unminimize unrelated windows.
+    private static var minimized: [pid_t: AXUIElement] = [:]
+
+    static func toggle(_ app: NSRunningApplication) -> Bool {
+        guard !app.isTerminated else { return false }
+        let pid = app.processIdentifier
+        let trusted = AXIsProcessTrusted()
+        if let window = minimized.removeValue(forKey: pid), trusted,
+            attribute(window, kAXMinimizedAttribute) as? Bool == true,
+            AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+                == .success
+        {
+            if app.isHidden { app.unhide() }
+            app.activate()
+            AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+            return true
+        }
+        guard app.isActive, !app.isHidden else { return false }
+        return lower(app)
+    }
+
+    static func lower(_ app: NSRunningApplication) -> Bool {
+        let pid = app.processIdentifier
+        if AXIsProcessTrusted() {
+            let owner = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(owner, 0.15)
+            if let value = attribute(owner, kAXFocusedWindowAttribute)
+                ?? attribute(owner, kAXMainWindowAttribute),
+                CFGetTypeID(value) == AXUIElementGetTypeID()
+            {
+                let window = value as! AXUIElement
+                AXUIElementSetMessagingTimeout(window, 0.2)
+                if attribute(window, kAXMinimizedAttribute) as? Bool == true { return false }
+                if WindowAction.minimize.apply(window, frame: .zero) {
+                    minimized[pid] = window
+                    return true
+                }
+            }
+        }
+        // Reopen an app with no visible window instead of hiding it (e.g. Finder).
+        guard NSScreen.screens.contains(where: { Obstruction.overlaps($0.frame, pid: pid) }) else {
+            return false
+        }
+        // Hide can complete asynchronously even if AppKit initially returns false.
+        // Consume this click so the launcher doesn't immediately reopen the app.
+        app.hide()
+        return true
+    }
+
+    private static func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else { return nil }
+        return value
+    }
+
+    static func forget(_ app: NSRunningApplication) {
+        minimized[app.processIdentifier] = nil
+    }
+}
