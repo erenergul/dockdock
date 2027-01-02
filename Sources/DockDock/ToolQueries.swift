@@ -73,7 +73,8 @@ enum LocalUtility {
     }
     static func website(_ input: String) -> URL? {
         let text = input.contains("://") ? input : "https://" + input
-        guard let url = URL(string: text), url.scheme == "https", let host = url.host, !host.isEmpty,
+        guard text.utf8.count <= 2048, !text.contains(where: { $0.isWhitespace || $0.isNewline }),
+            let url = URL(string: text), url.scheme == "https", let host = url.host, !host.isEmpty,
             url.user == nil, url.password == nil
         else { return nil }
         return url
@@ -124,11 +125,23 @@ enum LocalUtility {
         }
         return rows
     }
+    static func connectionSummary(_ values: [String]) -> String? {
+        let times = values.compactMap { $0.split(separator: " ").dropLast().last.flatMap { Int($0) } }
+        guard times.count == values.count, !times.isEmpty, times.allSatisfy({ (0...999999).contains($0) })
+        else { return nil }
+        let sorted = times.sorted()
+        return tr("Ortanca", "Median", "Mediana") + " · " + String(sorted[sorted.count / 2]) + " ms"
+    }
     static func probe(_ url: URL) async throws -> String {
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
         req.httpMethod = "HEAD"
         let start = ContinuousClock.now
-        let (_, response) = try await URLSession.shared.data(for: req)
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies = false
+        config.urlCredentialStorage = nil
+        let client = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+        defer { client.invalidateAndCancel() }
+        let (_, response) = try await client.data(for: req)
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw UtilityError.unavailable }
         let time = start.duration(to: .now).components
         let ms = time.seconds * 1000 + time.attoseconds / 1_000_000_000_000_000
@@ -160,6 +173,7 @@ struct QueryCard: View {
         guard task == nil else { return }
         failure = ""
         rows = []
+        shortcut = nil
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
         task = Task { @MainActor in
             defer { task = nil }
@@ -177,6 +191,7 @@ struct QueryCard: View {
                         measurements.append(try await LocalUtility.probe(url))
                     }
                     values = measurements
+                    if tool == .internet { summary = LocalUtility.connectionSummary(measurements) }
                 case .terminal:
                     let data = try await LocalUtility.output(
                         LocalUtility.commands[command], LocalUtility.arguments[command])
@@ -202,7 +217,7 @@ struct QueryCard: View {
                         if n > 0 then
                         repeat with msg in (messages of inbox whose read status is false)
                         set output to output & linefeed & (sender of msg) & " · " & (subject of msg)
-                        if (count paragraphs of output) > 6 then exit repeat
+                        if (count paragraphs of output) >= 6 then exit repeat
                         end repeat
                         end if
                         return output
@@ -217,7 +232,11 @@ struct QueryCard: View {
                 default: break
                 }
                 try Task.checkCancellation()
-                if usesField { UserDefaults.standard.set(value, forKey: inputKey) }
+                if usesField {
+                    // Keep tokens and signed query strings out of persistent preferences.
+                    let remembered = tool == .github ? value : LocalUtility.website(value)?.host
+                    UserDefaults.standard.set(remembered, forKey: inputKey)
+                }
                 state.summaries[tool] = summary ?? values.first.map { String($0.prefix(60)) }
                 rows = values.isEmpty ? [tr("Sonuç yok", "No results", "Sin resultados")] : values
             } catch {
@@ -232,7 +251,10 @@ struct QueryCard: View {
         VStack(alignment: .leading, spacing: 10) {
             if usesField {
                 TextField(tool == .github ? "owner/repo" : "https://example.org", text: $input)
-                    .textFieldStyle(.roundedBorder).onSubmit(run)
+                    .textFieldStyle(.roundedBorder).onSubmit(run).disabled(task != nil).onChange(of: input) {
+                        rows = []
+                        failure = ""
+                    }
                 if tool == .internet {
                     Text(
                         tr(
@@ -249,11 +271,17 @@ struct QueryCard: View {
                                 + LocalUtility.arguments[i]).joined(separator: " ")
                         ).tag(i)
                     }
-                }.labelsHidden()
+                }.labelsHidden().disabled(task != nil).onChange(of: command) {
+                    rows = []
+                    failure = ""
+                }
             }
             HStack {
                 Button(label, action: run).disabled(task != nil)
-                if task != nil { ProgressView().controlSize(.small) }
+                if task != nil {
+                    ProgressView().controlSize(.small)
+                    if usesField { Button(tr("İptal", "Cancel", "Cancelar")) { task?.cancel() } }
+                }
                 Spacer()
                 if tool == .mail {
                     Button(tr("Aç", "Open", "Abrir")) {
@@ -269,6 +297,25 @@ struct QueryCard: View {
             if !failure.isEmpty {
                 Text(failure).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
+            if let name = shortcut {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(name).font(.headline).lineLimit(2)
+                    HStack {
+                        Button(tr("İptal", "Cancel", "Cancelar")) { shortcut = nil }
+                        Button(tr("Kestirmeyi çalıştır", "Run shortcut", "Ejecutar atajo")) {
+                            shortcut = nil
+                            failure = ""
+                            task = Task {
+                                defer { task = nil }
+                                do {
+                                    _ = try await LocalUtility.output("/usr/bin/shortcuts", ["run", name])
+                                    state.summaries[tool] = "✓ " + name
+                                } catch { failure = error.localizedDescription }
+                            }
+                        }.buttonStyle(.borderedProminent)
+                    }
+                }.padding(10).background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+            }
             if !rows.isEmpty {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 8) {
@@ -278,7 +325,7 @@ struct QueryCard: View {
                                     shortcut = row
                                 } label: {
                                     Label(row, systemImage: "play.circle")
-                                }.buttonStyle(.plain)
+                                }.buttonStyle(.plain).disabled(task != nil)
                             } else {
                                 Text(row).font(
                                     tool == .terminal ? .system(.caption, design: .monospaced) : .callout
@@ -293,21 +340,6 @@ struct QueryCard: View {
             input =
                 UserDefaults.standard.string(forKey: inputKey)
                 ?? (tool == .github ? "erenergul/dockdock" : tool == .internet ? "https://www.apple.com" : "")
-        }.onDisappear { task?.cancel() }.confirmationDialog(
-            shortcut ?? "",
-            isPresented: Binding(get: { shortcut != nil }, set: { if !$0 { shortcut = nil } }),
-            titleVisibility: .visible
-        ) {
-            if let name = shortcut {
-                Button(tr("Kestirmeyi çalıştır", "Run shortcut", "Ejecutar atajo")) {
-                    Task {
-                        do {
-                            _ = try await LocalUtility.output("/usr/bin/shortcuts", ["run", name])
-                            state.summaries[tool] = "✓ " + name
-                        } catch { failure = error.localizedDescription }
-                    }
-                }
-            }
-        }
+        }.onDisappear { task?.cancel() }
     }
 }

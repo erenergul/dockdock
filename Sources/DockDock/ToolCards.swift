@@ -20,69 +20,94 @@ enum Arithmetic {
     }
 }
 
-struct CalculatorCard: View {
-    let state: ToolState
-    @State private var screen = "0"
-    @State private var lhs: Double?
-    @State private var op = ""
-    @State private var reset = false
-    let keys = [
-        "AC", "±", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "⌫", "=",
-    ]
-    func key(_ k: String) {
+struct Calculator {
+    private(set) var screen = "0"
+    private(set) var op = ""
+    private var lhs: Double?
+    private var replace = false
+    private var repeatOp: String?
+    private var operand: Double?
+    mutating func key(_ k: String) {
         if k == "AC" || screen == "—" {
-            screen = "0"
-            op = ""
-            lhs = nil
-            reset = false
+            self = Calculator()
             if k == "AC" { return }
         }
         let value = Double(screen) ?? 0
         if ["+", "−", "×", "÷", "="].contains(k) {
-            if let lhs, !reset {
-                guard let answer = Arithmetic.calculate(lhs, op, value) else {
-                    screen = "—"
-                    return
+            if k == "=", let repeated = repeatOp, let last = operand, op.isEmpty {
+                apply(value, repeated, last)
+                return
+            }
+            if let lhs, !replace || k == "=" {
+                apply(lhs, op, value)
+                if screen == "—" { return }
+                if k == "=" {
+                    repeatOp = op
+                    operand = value
                 }
-                screen = String(format: "%.12g", answer)
+            }
+            if k != "=" {
+                repeatOp = nil
+                operand = nil
             }
             op = k == "=" ? "" : k
             lhs = k == "=" ? nil : Double(screen)
-            reset = true
+            replace = true
         } else if k == "±" || k == "%" {
-            screen = String(format: "%.12g", k == "±" ? -value : value / 100)
-            reset = false
+            let number =
+                k == "±" ? -value : (op == "+" || op == "−" ? (lhs ?? 0) * (value / 100) : value / 100)
+            screen = number.isFinite ? String(format: "%.12g", number) : "—"
+            repeatOp = nil
+            replace = false
         } else if k == "⌫" {
-            if !reset {
+            if !replace {
                 screen = String(screen.dropLast())
-                if screen.isEmpty || screen == "-" { screen = "0" }
+                if screen.isEmpty || screen == "-" || screen.contains("e") { screen = "0" }
             }
-        } else {
-            if reset {
+        } else if k == "." || (k.count == 1 && k.first?.isNumber == true) {
+            if replace {
                 screen = "0"
-                reset = false
+                replace = false
             }
+            repeatOp = nil
             guard screen.count < 15 else { return }
             if k == "." {
                 if !screen.contains(".") { screen += "." }
             } else {
-                screen = screen == "0" ? k : screen + k
+                screen = screen == "0" ? k : screen == "-0" ? "-" + k : screen + k
             }
         }
     }
+    private mutating func apply(_ a: Double, _ sign: String, _ b: Double) {
+        if let result = Arithmetic.calculate(a, sign, b) {
+            screen = String(format: "%.12g", result)
+        } else {
+            self = Calculator()
+            screen = "—"
+        }
+        replace = true
+    }
+}
+struct CalculatorCard: View {
+    let state: ToolState
+    @State private var calculator = Calculator()
+    let keys = [
+        "AC", "±", "%", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "⌫", "=",
+    ]
     var body: some View {
         VStack {
             HStack {
-                Text(op).foregroundStyle(.orange)
+                Text(calculator.op).foregroundStyle(.orange)
                 Spacer()
-                Text(screen).font(.system(size: 29, weight: .medium, design: .rounded)).monospacedDigit()
+                Text(calculator.screen).font(.system(size: 29, weight: .medium, design: .rounded))
+                    .monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.55).textSelection(.enabled)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4)) {
                 ForEach(keys, id: \.self) { k in
                     Button {
-                        key(k)
-                        state.summaries[.calculator] = screen
+                        calculator.key(k)
+                        state.summaries[.calculator] = calculator.screen
                     } label: {
                         Text(k).font(.title3).frame(maxWidth: .infinity, minHeight: 33).background(
                             ["+", "−", "×", "÷", "="].contains(k)
@@ -113,7 +138,13 @@ struct CaptureCard: View {
                             if FileManager.default.fileExists(atPath: file.path) {
                                 NSWorkspace.shared.activateFileViewerSelecting([file])
                             }
-                        } catch {}
+                            store.tools.summaries[.capture] =
+                                FileManager.default.fileExists(atPath: file.path)
+                                ? tr("Kaydedildi", "Saved", "Guardado") : nil
+                        } catch {
+                            store.tools.summaries[.capture] = tr(
+                                "Kayıt yapılmadı", "Not saved", "Sin guardar")
+                        }
                     }
                 } label: {
                     Label(
@@ -138,6 +169,7 @@ struct CaptureCard: View {
 struct MirrorCard: View {
     @State private var enabled = false
     @State private var denied = false
+    @State private var permission: Task<Void, Never>?
     var body: some View {
         VStack(spacing: 10) {
             if enabled { CameraPreview().frame(height: 200).clipShape(RoundedRectangle(cornerRadius: 15)) }
@@ -148,12 +180,15 @@ struct MirrorCard: View {
                     enabled = false
                     return
                 }
-                Task {
+                permission = Task {
                     let ok = await AVCaptureDevice.requestAccess(for: .video)
+                    guard !Task.isCancelled else { return }
+                    permission = nil
                     enabled = ok && AVCaptureDevice.default(for: .video) != nil
                     denied = !enabled
                 }
-            }
+            }.disabled(permission != nil)
+            if permission != nil { ProgressView().controlSize(.small) }
             if denied {
                 Text(
                     tr(
@@ -165,6 +200,10 @@ struct MirrorCard: View {
                     "Yalnızca önizleme · Kayıt yok", "Preview only · No recording",
                     "Solo vista previa · Sin grabación")
             ).font(.caption)
+        }.onDisappear {
+            permission?.cancel()
+            permission = nil
+            enabled = false
         }
     }
 }
@@ -207,6 +246,7 @@ struct TranslationCard: View {
     let state: ToolState
     @State private var input = ""
     @State private var output = ""
+    @State private var sourceText = ""
     @State private var language = "tr"
     @State private var request: UUID?
     @State private var presenting = false
@@ -223,6 +263,7 @@ struct TranslationCard: View {
                             }
                         }.labelsHidden()
                         Button(tr("Çevir", "Translate", "Traducir")) {
+                            sourceText = input
                             output = ""
                             request = UUID()
                         }.disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -245,8 +286,18 @@ struct TranslationCard: View {
                     Text(output).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 }.frame(height: 85)
             }
+        }.onChange(of: language) {
+            request = nil
+            output = ""
+        }
+        .onChange(of: input) { _, value in
+            if value != sourceText {
+                request = nil
+                output = ""
+            }
         }.onAppear {
             if let value = state.translation {
+                sourceText = value
                 state.translation = nil
                 input = value
                 request = UUID()
@@ -302,7 +353,7 @@ struct HTMLCard: View {
         }.onAppear {
             source =
                 saved.isEmpty
-                ? "<h2 id='time'></h2><script>setInterval(()=>document.getElementById('time').textContent=new Date().toLocaleTimeString(),200)</script>"
+                ? "<h2 id='time'></h2><script>setInterval(()=>document.getElementById('time').textContent=new Date().toLocaleTimeString(),1000)</script>"
                 : saved
         }
     }
@@ -334,6 +385,11 @@ private struct LocalPage: NSViewRepresentable {
             <iframe sandbox="allow-scripts" srcdoc="<style>body{font:16px system-ui;color:white}</style>\(escaped)"></iframe>
             """, baseURL: nil)
         return web
+    }
+    static func dismantleNSView(_ view: WKWebView, coordinator: Gate) {
+        view.stopLoading()
+        view.navigationDelegate = nil
+        view.loadHTMLString("", baseURL: nil)
     }
     func updateNSView(_ view: WKWebView, context: Context) {}
 }

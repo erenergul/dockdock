@@ -47,8 +47,10 @@ GitHub’da son derlemeyi ve açık PR’ları gör. Ekranın bir bölümünü k
 Menü çubuğunda **DockDock → Asistan…** ile aç. “25 dakika odak başlat” veya “Safari ve Codex’i yan yana aç” yaz. Mikrofonla da söyleyebilirsin. Komutu gözden geçirip gönder.
 
 <p align="center">
-  <img src="docs/gallery/assistant.png" width="500" alt="Türkçe komut örnekleri ve mikrofon düğmesiyle Asistan paneli">
+  <img src="docs/gallery/assistant.png" width="500" alt="Odak ve Codex kotası için iki adımlı planın onay ekranı">
 </p>
+
+“Kod alanına geç, ardından 25 dakika odak başlat” gibi istekleri tek seferde yaz. **Onayla ve çalıştır** ile adımları sırayla başlat. Uyumlu Mac’lerde **Apple ile planla** doğal dille yazdığın isteği cihazda bir adım listesine dönüştürür.
 
 **Ekran rehberi** için bir pencere seç ve aradığın düğmeyi sor. Asistan hedefi işaretleyebilir. Bir düğmeye basmadan önce adını görüp onay verirsin. [Komutlar ve model seçimi](docs/kullanim.md#asistan)
 

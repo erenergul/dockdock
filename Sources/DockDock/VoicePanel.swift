@@ -167,6 +167,9 @@ struct VoicePanel: View {
     @State private var jpeg: Data?
     @State private var button: GuideTarget?
     @State private var insertion: (pid: pid_t, app: String, value: String)?
+    @State private var proposal: (plan: CommandPlan, labels: [String])?
+    @State private var completed = 0
+    @State private var runningPlan = false
     @FocusState private var focused: Bool
     private var ready: Bool {
         job == nil && !voice.finishing && !voice.listening
@@ -175,6 +178,9 @@ struct VoicePanel: View {
     }
     private func reset() {
         token = UUID()
+        proposal = nil
+        completed = 0
+        runningPlan = false
         job?.cancel()
         job = nil
         voice.stop()
@@ -204,8 +210,26 @@ struct VoicePanel: View {
             } catch { if token == id && !Task.isCancelled { voice.error = error.localizedDescription } }
         }
     }
+    private func propose(_ plan: CommandPlan) throws {
+        proposal = (plan, try plan.labels(store: store))
+        completed = 0
+        focused = false
+    }
+    private func naturalPlan() {
+        guard ready, mode == .command else { return }
+        insertion = nil
+        let question = voice.text
+        proposal = nil
+        run {
+            let plan = try await CommandPlan.suggest(question, config: store.config)
+            try Task.checkCancellation()
+            try propose(plan)
+            return ""
+        }
+    }
     private func submit() {
-        guard ready else { return }
+        guard ready, proposal == nil else { return }
+        insertion = nil
         let query = voice.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let kind = mode
         let source = provider
@@ -214,11 +238,19 @@ struct VoicePanel: View {
         guidance = nil
         run {
             if kind == .command {
+                if let plan = try CommandPlan.chained(query, config: store.config) {
+                    try propose(plan)
+                    return ""
+                }
                 guard let cmd = VoiceCommand.parse(query, config: store.config) else {
                     throw UtilityError.message(
                         tr(
                             "Komut tanınmadı. Örneklerden birini dene.",
                             "Unknown command. Choose an example.", "Comando desconocido. Prueba un ejemplo."))
+                }
+                if case .openAndVolume = cmd {
+                    try propose(CommandPlan.parse([query], config: store.config))
+                    return ""
                 }
                 if case .typeText(let value) = cmd {
                     guard let app = NSWorkspace.shared.frontmostApplication, app.activationPolicy == .regular
@@ -406,7 +438,11 @@ struct VoicePanel: View {
             Picker("", selection: $mode) {
                 ForEach(VoiceMode.allCases, id: \.self) { m in Text(m.title).tag(m) }
             }.labelsHidden().pickerStyle(.segmented)
-            if mode == .command { examples } else { providerOptions }
+            if mode == .command {
+                if proposal == nil { examples.disabled(job != nil || voice.listening || voice.finishing) }
+            } else {
+                providerOptions
+            }
             if mode == .guide { guide }
             HStack(spacing: 9) {
                 Button {
@@ -414,6 +450,7 @@ struct VoicePanel: View {
                         voice.finish()
                     } else {
                         job?.cancel()
+                        proposal = nil
                         answer = ""
                         job = Task {
                             await voice.start(language)
@@ -438,8 +475,9 @@ struct VoicePanel: View {
                 }.labelsHidden().frame(width: 62).disabled(voice.listening)
                 Button(action: submit) { Image(systemName: "arrow.up.circle.fill").font(.title) }.buttonStyle(
                     .plain
-                ).disabled(!ready || (mode != .command && !provider.local)).accessibilityLabel(
-                    tr("Gönder", "Send", "Enviar"))
+                ).disabled(!ready || proposal != nil || (mode != .command && !provider.local))
+                    .accessibilityLabel(
+                        tr("Gönder", "Send", "Enviar"))
             }.padding(8).background(.primary.opacity(0.09), in: Capsule())
             if mode != .command && !provider.local {
                 Button(
@@ -447,6 +485,49 @@ struct VoicePanel: View {
                         "\(provider.rawValue) ile paylaş ve gönder", "Share and send to \(provider.rawValue)",
                         "Enviar a \(provider.rawValue)"), action: submit
                 ).disabled(!ready)
+            }
+            if mode == .command, !voice.listening, !voice.finishing {
+                if let request = proposal {
+                    CommandReview(
+                        labels: request.labels, completed: completed, busy: runningPlan,
+                        dismiss: {
+                            proposal = nil
+                            focused = true
+                        },
+                        confirm: {
+                            guard job == nil, !runningPlan, completed == 0 else { return }
+                            runningPlan = true
+                            run {
+                                defer { runningPlan = false }
+                                let result = try await request.plan.execute(
+                                    store: store, confirmed: request.labels
+                                ) { completed = $0 }
+                                proposal = nil
+                                return result
+                            }
+                        })
+                } else if job == nil {
+                    HStack {
+                        Button {
+                            voice.text = tr(
+                                "25 dakika odak başlat sonra Codex limiti", "Start focus 25 then Codex usage",
+                                "Iniciar enfoque 25 luego Codex cuota")
+                            focused = true
+                        } label: {
+                            Label(
+                                tr("Çok adımlı örnek", "Multi-step example", "Varios pasos"),
+                                systemImage: "list.number")
+                        }.buttonStyle(.plain)
+                        Spacer()
+                        if OnDeviceGuide.available {
+                            Button(action: naturalPlan) {
+                                Label(
+                                    tr("Apple ile planla", "Plan with Apple", "Planear con Apple"),
+                                    systemImage: "sparkles")
+                            }.disabled(!ready)
+                        }
+                    }.font(.callout)
+                }
             }
             if let edit = insertion {
                 HStack {
@@ -479,7 +560,7 @@ struct VoicePanel: View {
             }
             if voice.finishing { ProgressView().progressViewStyle(.linear).tint(.cyan) }
             if job != nil {
-                ProgressView().progressViewStyle(.linear).tint(.cyan)
+                if !runningPlan { ProgressView().progressViewStyle(.linear).tint(.cyan) }
                 HStack {
                     Text(tr("İşleniyor…", "Working…", "Procesando…"))
                     Spacer()
@@ -508,7 +589,21 @@ struct VoicePanel: View {
                 key = ""
                 model = UserDefaults.standard.string(forKey: "assistant.model." + p.rawValue) ?? p.sample
             }
+            #if DEBUG
+                .task {
+                    if CommandLine.arguments.contains("--preview")
+                        && CommandLine.arguments.contains("--plan-demo")
+                    {
+                        try? await Task.sleep(for: .milliseconds(95))
+                        voice.text = "25 dakika odak başlat sonra Codex limiti"
+                        try? await Task.sleep(for: .milliseconds(100))
+                        submit()
+                    }
+                }
+            #endif
             .onChange(of: voice.text) {
+                proposal = nil
+                completed = 0
                 insertion = nil
                 button = nil
                 guidance = nil
@@ -523,5 +618,55 @@ struct VoicePanel: View {
                 key = ""
                 voice.text = ""
             }
+    }
+}
+
+private struct CommandReview: View {
+    let labels: [String]
+    let completed: Int
+    let busy: Bool
+    let dismiss: () -> Void
+    let confirm: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label(
+                    tr("Adımları gözden geçir", "Review steps", "Revisar pasos"), systemImage: "list.number"
+                ).font(.headline)
+                Spacer()
+                Text("\(completed) / \(labels.count)").monospacedDigit().foregroundStyle(.secondary)
+            }
+            if busy { ProgressView(value: Double(completed), total: Double(labels.count)).tint(.cyan) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 7) {
+                    ForEach(labels.indices, id: \.self) { i in
+                        HStack(alignment: .top, spacing: 9) {
+                            Image(systemName: i < completed ? "checkmark.circle.fill" : "\(i+1).circle.fill")
+                                .foregroundStyle(i < completed ? Color.mint : Color.cyan)
+                            Text(labels[i]).fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                        }
+                    }
+                }
+            }.frame(height: min(150, CGFloat(labels.count) * 26 + 10))
+            if !busy {
+                HStack {
+                    Button(tr("Vazgeç", "Dismiss", "Cancelar"), action: dismiss)
+                    Spacer()
+                    if completed == 0 {
+                        Button(
+                            tr("Onayla ve çalıştır", "Approve and run", "Aprobar y ejecutar"), action: confirm
+                        ).buttonStyle(.borderedProminent)
+                    } else {
+                        Text(
+                            tr(
+                                "Tamamlanan adımlar korundu.", "Completed steps kept.",
+                                "Pasos completados guardados.")
+                        ).font(.caption)
+                    }
+                }
+            }
+        }.padding(12).background(.primary.opacity(0.075), in: RoundedRectangle(cornerRadius: 15))
     }
 }

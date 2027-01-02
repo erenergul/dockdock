@@ -68,7 +68,10 @@ final class Store: ObservableObject {
                     || config.active != oldValue.active || config.displayID != oldValue.displayID
                     || config.panelStyle != oldValue.panelStyle
                 {
-                    popover = nil
+                    // The assistant is positioned on the screen independently of its tile.
+                    if popover != Widget.tool(.assistant).rawValue || config.displayID != oldValue.displayID {
+                        popover = nil
+                    }
                 }
                 if config.active.widgets != oldValue.active.widgets && canWrite {
                     if config.active.widgets.contains(.weather) { weather.refresh() }

@@ -21,19 +21,26 @@ struct Canopy: View {
 
     var body: some View {
         let still = !moving || reduceMotion || lowPower
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still)) { timeline in
-            Canvas { context, size in
-                let t = still ? 6.5 : timeline.date.timeIntervalSinceReferenceDate
-                guard size.width > 0, size.height > 0 else { return }
-                let scene = SceneDrawing(width: size.width, height: size.height, time: t)
-                switch theme {
-                case .neonRain, .lofiRoom, .deepSpace, .ocean, .forest: scene.extended(theme, &context)
-                case .aurora: scene.aurora(&context)
-                case .blossom: scene.blossom(&context)
-                case .pixel: scene.skyline(&context)
-                case .studio: scene.lanterns(&context)
-                case .kelp, .eclipse, .cinder, .alpine: scene.landscape(theme, &context)
-                default: break
+        Group {
+            if theme == .kelp && !still {
+                KelpScene()
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still)) { timeline in
+                    Canvas { context, size in
+                        let t = still ? 6.5 : timeline.date.timeIntervalSinceReferenceDate
+                        guard size.width > 0, size.height > 0 else { return }
+                        let scene = SceneDrawing(width: size.width, height: size.height, time: t)
+                        switch theme {
+                        case .neonRain, .lofiRoom, .deepSpace, .ocean, .forest:
+                            scene.extended(theme, &context)
+                        case .aurora: scene.aurora(&context)
+                        case .blossom: scene.blossom(&context)
+                        case .pixel: scene.skyline(&context)
+                        case .studio: scene.lanterns(&context)
+                        case .kelp, .eclipse, .cinder, .alpine: scene.landscape(theme, &context)
+                        default: break
+                        }
+                    }
                 }
             }
         }
@@ -49,7 +56,7 @@ struct SceneDrawing {
     let height: CGFloat
     let time: Double
 
-    private func noise(_ seed: Int) -> Double {
+    func noise(_ seed: Int) -> Double {
         let x = sin(Double(seed) * 78.233 + 5.321) * 28463.724
         return x - floor(x)
     }
@@ -314,16 +321,20 @@ struct EdgeScene: View {
     private var animated = true
     private var companion = Companion.off
 
+    func suspend(parent: NSPanel) {
+        guard let window else { return }
+        parent.removeChildWindow(window)
+        window.orderOut(nil)
+        window.contentView = nil
+        self.window = nil
+    }
+
     func update(
         parent: NSPanel, theme: Theme, edge: Edge, moving: Bool, icon: CGFloat, pet: Companion,
         activity: PetActivity
     ) {
         guard parent.isVisible, theme.illustrated || pet != .off else {
-            if let window {
-                parent.removeChildWindow(window)
-                window.orderOut(nil)
-                self.window = nil
-            }
+            suspend(parent: parent)
             return
         }
         let panel =
@@ -361,7 +372,7 @@ struct EdgeScene: View {
         case .left: bounds = CGRect(x: f.maxX - 2, y: f.minY + 7, width: h, height: f.height - 14)
         case .right: bounds = CGRect(x: f.minX - h + 2, y: f.minY + 7, width: h, height: f.height - 14)
         }
-        panel.setFrame(bounds, display: true)
+        if panel.frame != bounds { panel.setFrame(bounds, display: true) }
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
 }

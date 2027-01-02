@@ -291,25 +291,10 @@ struct IslandTaskStrip: View {
 
 private struct TaskSpinner: View {
     let color: Color
-    @Environment(\.accessibilityReduceMotion) private var reduced
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduced)) { tick in
-            let phase = tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)
-            ZStack {
-                Circle().stroke(color.opacity(0.24), lineWidth: 2)
-                Circle().trim(from: 0, to: 0.74)
-                    .stroke(
-                        AngularGradient(
-                            colors: [color.opacity(0.3), color, .white], center: .center,
-                            startAngle: .zero, endAngle: .degrees(266)),
-                        style: StrokeStyle(lineWidth: 2, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(reduced ? 0 : phase * 360))
-            }
-        }
-        .frame(width: 12, height: 12).padding(2)
-        .accessibilityHidden(true)
+        ActivityMotion(.ring, color: color)
+            .frame(width: 12, height: 12).padding(2)
+            .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
@@ -317,34 +302,15 @@ private struct TaskLoadingBar: View {
     let color: Color
     let outcome: AgentOutcome?
     var phaseOffset: Double = 0
-    @Environment(\.accessibilityReduceMotion) private var reduced
-
     var body: some View {
-        GeometryReader { bounds in
-            ZStack(alignment: .leading) {
-                Capsule().fill(color.opacity(0.24))
-                if outcome != nil {
-                    Capsule().fill(color)
-                } else {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduced)) { tick in
-                        let phase =
-                            (tick.date.timeIntervalSinceReferenceDate + phaseOffset)
-                            .truncatingRemainder(dividingBy: 1.65)
-                            / 1.65
-                        let width = bounds.size.width
-                        LinearGradient(
-                            colors: [.clear, color, .white, color, .clear],
-                            startPoint: .leading, endPoint: .trailing
-                        )
-                        .frame(width: width * 0.62)
-                        .offset(x: width * (reduced ? 0.19 : phase * 1.38 - 0.5))
-                    }
-                }
+        ZStack {
+            Capsule().fill(color.opacity(outcome == nil ? 0.24 : 1))
+                .shadow(color: color.opacity(0.79), radius: 4)
+            if outcome == nil {
+                ActivityMotion(.sweep(phaseOffset), color: color)
             }
-            .clipShape(Capsule())
-            .shadow(color: color.opacity(0.79), radius: 4)
         }
-        .accessibilityHidden(true)
+        .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

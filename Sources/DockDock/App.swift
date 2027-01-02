@@ -144,6 +144,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var deadlineTimer: Timer?
     private var barLimit: CGFloat = 0
     private var ticks = 0
+    private var screenAsleep = false
+    private var sessionInactive = false
+    private var suspended: Bool { screenAsleep || sessionInactive }
     private var dockScreen: NSScreen? {
         NSScreen.screens.first(where: { $0.displayID == store.config.displayID })
             ?? NSScreen.screens.first
@@ -168,6 +171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSWorkspace.didLaunchApplicationNotification,
             NSWorkspace.didTerminateApplicationNotification,
             NSWorkspace.didActivateApplicationNotification, NSWorkspace.didWakeNotification,
+            NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification,
             NSWorkspace.didHideApplicationNotification, NSWorkspace.didUnhideApplicationNotification,
             NSWorkspace.activeSpaceDidChangeNotification,
         ] {
@@ -228,6 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         deadlineTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                guard !self.suspended else { return }
                 self.ticks += 1
                 if !preview && self.ticks.isMultiple(of: 5) { self.store.tools.tick() }
                 // Some video players enter full screen without switching Spaces.
@@ -280,6 +285,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 NSSound.beep()
             }
         }
+        deadlineTimer?.tolerance = 0.1
         #if DEBUG
             if CommandLine.arguments.contains("--preview") {
                 showEditor()
@@ -829,7 +835,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settings.title = "DockDock"
         settings.isMovableByWindowBackground = true
         settings.appearance = NSAppearance(named: .darkAqua)
-        settings.contentView = NSHostingView(rootView: Editor(store: store))
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(releaseEditor), name: NSWindow.willCloseNotification, object: settings)
         settings.setContentSize(NSSize(width: 986, height: 752))
         settings.center()
 
@@ -850,12 +857,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func endWindowPreviews(_ notification: Notification) {
+        if notification.name == NSWorkspace.sessionDidResignActiveNotification { sessionInactive = true }
+        if notification.name == NSWorkspace.screensDidSleepNotification
+            || notification.name == NSWorkspace.willSleepNotification
+        {
+            screenAsleep = true
+        }
+        if suspended {
+            for dock in [self] + Array(mirrors.values) {
+                dock.decoration.suspend(parent: dock.panel)
+            }
+        }
         store.endWindowPreviews()
         for child in mirrors.values { child.store.endWindowPreviews() }
     }
 
     @objc private func refresh(_ notification: Notification) {
+        if notification.name == NSWorkspace.screensDidWakeNotification
+            || notification.name == NSWorkspace.didWakeNotification
+        {
+            screenAsleep = false
+        }
+        if notification.name == NSWorkspace.sessionDidBecomeActiveNotification { sessionInactive = false }
         if notification.name == NSWorkspace.didWakeNotification { endWindowPreviews(notification) }
+        guard !suspended else { return }
         if notification.name == NSWorkspace.didTerminateApplicationNotification,
             let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
         {
@@ -895,7 +920,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.island?.show()
         }
     }
+    @objc private func releaseEditor() {
+        // Remove hidden previews and their timelines from the SwiftUI graph.
+        settings.contentView = nil
+    }
+
     @objc private func showEditor() {
+        if !(settings.contentView is NSHostingView<Editor>) {
+            let bounds = settings.contentLayoutRect.size
+            let host = NSHostingView(rootView: Editor(store: store))
+            host.frame.size = bounds
+            settings.contentView = host
+        }
         NSApp.activate(ignoringOtherApps: true)
         settings.makeKeyAndOrderFront(nil)
     }
@@ -958,7 +994,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let frameToShow = CGRect(origin: point, size: size).integral
         if frameToShow != visibleFrame {
-            store.popover = nil
+            if store.popover != Widget.tool(.assistant).rawValue { store.popover = nil }
             store.peek.close()
         }
         visibleFrame = frameToShow
@@ -979,6 +1015,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func checkMouse(point: CGPoint = NSEvent.mouseLocation) {
+        guard !(owner ?? self).suspended else { return }
         guard let screen = dockScreen, store.popover == nil, !store.peek.isOpen else { return }
         let rule = store.config.visibility
         let now = ProcessInfo.processInfo.systemUptime
@@ -1017,6 +1054,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             panel.orderFrontRegardless()
         }
+        guard !(owner ?? self).suspended else { return }
         let config = store.config
         decoration.update(
             parent: panel, theme: config.active.theme, edge: config.edge,
@@ -1436,6 +1474,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             store.popover = nil
             print("Verified widgets", Widget.allCases.count)
+            settings.close()
+            showEditor()
+            guard settings.contentView is NSHostingView<Editor>, settings.isVisible else {
+                throw PreviewFailure.render
+            }
+            print("Verified reopening editor")
             store.page = 3
             try await save(settings, "settings93")
             for theme in Theme.allCases {

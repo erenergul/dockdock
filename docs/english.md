@@ -49,8 +49,10 @@ id="REPLACE_WITH_WIDGET_UUID"
 Open **DockDock → Assistant…** from the menu bar or enable **Assistant shortcut** in Settings for **⌃⌥A**. Type “Start focus 25” or “Open Safari”. You can also dictate, review the transcript and submit. Mac commands work without a model.
 
 <p align="center">
-  <img src="gallery/assistant.png" width="500" alt="Assistant command panel with Turkish examples">
+  <img src="gallery/assistant.png" width="500" alt="Reviewing a two-step plan in Assistant">
 </p>
+
+Try “Start focus 25 then Codex usage” in **Mac command**. Review up to five actions and choose **Approve and run**. On compatible Macs, **Plan with Apple** can propose steps using the local model. Cancelling or encountering an error stops the remaining steps. Completed actions stay in effect.
 
 **Ask AI** supports Apple Intelligence on compatible Macs, a local Ollama or LM Studio server, or an API key for OpenAI, Anthropic or Gemini. **Screen guide** uses a single snapshot of the window you select. A suggested target can be highlighted. To press it, verify the accessible control and confirm its label. DockDock checks it again before pressing.
 

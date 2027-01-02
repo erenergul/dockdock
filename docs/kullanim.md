@@ -46,11 +46,22 @@ Menü çubuğundaki **DockDock → Asistan…** seçeneğini kullan veya **Widge
 | Buraya yaz Merhaba | Ön plandaki uygulamanın adını ve metni gösterir. Onaylarsan desteklenen metin alanındaki seçimi değiştirir. |
 | Aşağı kaydır | Öndeki uygulamaya kaydırma olayı gönderir. |
 
+### Birden fazla komutu çalıştırma
+
+**Mac komutu** sekmesinden **Çok adımlı örnek** düğmesine bas. Metni düzenleyip Enter’a basınca adım listesini görürsün. Örneğin “Kod alanına geç, ardından 25 dakika odak başlat sonra Codex limiti” üç adım oluşturur. Alan adı Mac’indeki adla eşleşmeli.
+
+- En fazla beş komutu “sonra” veya “ardından” ile ayır. Bu yöntem model gerektirmez. “Not al”, “Hatırlat” veya “Buraya yaz” ile başlayan metinler tek komut olarak ele alınır.
+- Uygulama açma, pencereleri yerleştirme, ses, müzik, odak, takvim ve ajan kotaları için **Apple ile planla** seçeneğini de kullanabilirsin. Bu seçenek cihaz içi model hazır olduğunda görünür. “Sesi yüzde 35 yap ve 15 dakika odak başlat” ile dene.
+- Adımları, hedef uygulamaları ve sayıları kontrol et. **Onayla ve çalıştır** listeyi başlatır. **Vazgeç** listeyi kapatır. Hata veya iptal durumunda kalan adımlar durur. Tamamlanan işlemler geri alınmaz.
+- Bir metin alanında değişiklik yapma ve ekran rehberindeki tıklama ayrı onay gerektirir. Bunlar plana eklenmez.
+
+### Model ve ekran rehberi
+
 **Yapay zekâ** sekmesinde sağlayıcıyı seç. Apple Intelligence için macOS 26 ve hazır cihaz içi model gerekir. Ollama veya LM Studio kullanıyorsan yerel sunucuyu aç ve yüklediğin modelin kimliğini yaz. OpenAI, Anthropic ve Gemini için ilgili hizmetin anahtarını kaydet. Anahtarlar macOS Anahtar Zinciri’nde saklanır. Çöp kutusu seçili sağlayıcının anahtarını siler.
 
 **Ekran rehberi** için **Pencereleri getir** düğmesine bas, bir pencere seç ve tek karelik önizlemeyi kontrol et. “Kaydet düğmesi nerede?” gibi bir soru sor. Apple modeli pencere metnini cihazda okur. Diğer sağlayıcılar için görüntü destekleyen bir model seç. **Göster** hedefi iki saniye işaretler. **Hedefi doğrula** ile denetimin adını gör. Adı doğruysa **Tıkla** düğmesine bas. Hedef doğrulanamazsa veya pencere taşınırsa pencereyi yeniden seç.
 
-Bulut sağlayıcısına soru ve varsa seçtiğin pencere görüntüsü yalnızca **paylaş ve gönder** ile iletilir. Önizlemede özel bilgi varsa göndermeden kapat. API ücreti doğabilir. Yerel sunucular için kullandığın modelin veriyi nasıl işlediğini kontrol et. Model yanıtları Mac komutu olarak çalıştırılmaz.
+Bulut sağlayıcısına soru ve varsa seçtiğin pencere görüntüsü yalnızca **paylaş ve gönder** ile iletilir. Önizlemede özel bilgi varsa göndermeden kapat. API ücreti doğabilir. Yerel sunucular için kullandığın modelin veriyi nasıl işlediğini kontrol et. Sohbet ve ekran rehberi yanıtları Mac komutu olarak çalıştırılmaz.
 
 ## DockDock Island
 
@@ -220,7 +231,7 @@ Pencere önizlemeleri için Ekran Kaydı, tek tek pencereleri yönetmek için Er
 
 Ekran rehberi için Ekran Kaydı, pencere yerleşimi, metin değiştirme, kaydırma ve düğmelere basmak için Erişilebilirlik gerekir. Kamerayı Ayna kartında açabilirsin. Mail, Otomasyon izni isteyebilir.
 
-GitHub kontrolü depo adını GitHub’a gönderir. Site ve bağlantı kontrolleri yazdığın adrese HTTPS HEAD isteği yapar. Son başarılı adres ve depo adı yerel tercihlerde saklanır. Adrese parola veya erişim anahtarı ekleme. Web kartındaki kod da yerel tercihlerde tutulur.
+GitHub kontrolü depo adını GitHub’a gönderir. Site ve bağlantı kontrolleri yazdığın adrese HTTPS HEAD isteği yapar. Yeni sorgularda yalnızca sunucu adı ve depo adı yerel tercihlerde saklanır. Site kontrolü yönlendirmeyi izlemeden ilk HTTP kodunu gösterir. Bağlantı kartı üç ölçümün ortanca değerini Dock’ta gösterir. Adrese parola veya erişim anahtarı ekleme. Web kartındaki kod da yerel tercihlerde tutulur.
 
 Uygulama süresi başlangıçta kapalıdır. Açıldığında DockDock çalışırken beş saniyede bir öndeki uygulamayı kontrol eder. İki dakikayı aşan hareketsizlikte süre eklemez. Adlar ve günlük toplamlar bu Mac’te kalır. Takibi kapatmak sayaçları temizler.
 

@@ -84,7 +84,10 @@ enum DockTool: String, CaseIterable {
         guard !CommandLine.arguments.contains("--preview"), subscriptions.isEmpty else { return }
         day = defaults.object(forKey: "frontAppDay") as? Date ?? .now
         if tracking && Calendar.current.isDateInToday(day) {
-            usage = defaults.dictionary(forKey: "frontAppSeconds") as? [String: Int] ?? [:]
+            usage = (defaults.dictionary(forKey: "frontAppSeconds") as? [String: Int] ?? [:]).filter {
+                (0...86400).contains($0.value)
+            }
+            if !usage.isEmpty { summaries[.usage] = Self.duration(usage.values.reduce(0, +)) }
         }
         let center = NSWorkspace.shared.notificationCenter
         for name in [
@@ -229,7 +232,8 @@ struct InputCard: View {
         return key
     }
     private func read() {
-        inputs = SoundHardware.outputs(input: true)
+        let devices = SoundHardware.outputs(input: true)
+        if inputs != devices { inputs = devices }
         selected = SoundHardware.read(SoundHardware.system, kAudioHardwarePropertyDefaultInputDevice) ?? 0
         var key = muteProperty
         var size: UInt32 = 4
@@ -240,8 +244,9 @@ struct InputCard: View {
                 && canSet.boolValue
                 && AudioObjectGetPropertyData(selected, &key, 0, nil, &size, &value) == noErr
             ? value != 0 : nil
-        state.summaries[.microphone] =
+        let label =
             muted == true ? tr("Sessiz", "Muted", "Silencio") : inputs.first { $0.id == selected }?.name
+        if state.summaries[.microphone] != label { state.summaries[.microphone] = label }
     }
     var body: some View {
         VStack(spacing: 10) {

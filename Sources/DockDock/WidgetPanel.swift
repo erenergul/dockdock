@@ -349,7 +349,8 @@ final class WidgetPanel {
     private(set) var sources: [Widget: CGRect] = [:]
     func update(_ frames: [Widget: CGRect], store: Store) {
         defer { sources = frames }
-        guard let key = store.popover, let active = Widget(rawValue: key), let before = sources[active]
+        guard let key = store.popover, let active = Widget(rawValue: key), active != .tool(.assistant),
+            let before = sources[active]
         else { return }
         if let after = frames[active], abs(after.midX - before.midX) <= 1,
             abs(after.midY - before.midY) <= 1
