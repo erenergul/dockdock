@@ -53,6 +53,9 @@ struct IslandGeometry: Equatable {
         case .live(let rows):
             width = min(openWidth, rows.paired ? max(558, cutout + 342) : max(438, cutout + 218))
             height = band + rows.height
+        case .voice(let stage):
+            width = min(openWidth, max(stage == .prompt ? 488 : 540, cutout + 316))
+            height = band + stage.height
         case .notice:
             width = openWidth
             height = band + 59
@@ -127,10 +130,15 @@ enum IslandMode: Equatable {
     case idle, compact, open
     case live(IslandRows)
     case notice(Widget)
+    case voice(DokiPanel)
+    var voiceActive: Bool {
+        if case .voice = self { return true }
+        return false
+    }
     var expanded: Bool {
         switch self {
         case .idle, .compact, .live: false
-        case .notice, .open: true
+        case .notice, .open, .voice: true
         }
     }
 }
@@ -260,7 +268,7 @@ private final class IslandPanel: NSPanel {
     }
 
     func position(preferred: NSScreen, fullScreenDisplays: [CGRect]) {
-        guard store.config.islandEnabled != false else {
+        guard store.config.islandEnabled != false || store.doki.panelVisible else {
             shutdown()
             store.islandFeeds.suspend()
             return
@@ -274,13 +282,14 @@ private final class IslandPanel: NSPanel {
             screen: target.frame, visible: target.visibleFrame,
             inset: target.safeAreaInsets.top, left: target.auxiliaryTopLeftArea,
             right: target.auxiliaryTopRightArea, button: button?.frame)
-        if store.config.islandMinimized == true {
+        if store.config.islandMinimized == true || store.config.islandEnabled == false {
             let fallback = button?.screen ?? preferred
             layout = IslandGeometry(
                 screen: fallback.frame, visible: fallback.visibleFrame, inset: 0, left: nil, right: nil,
                 button: button?.frame)
         }
         if fullScreenDisplays.contains(layout.screen) {
+            if store.doki.panelVisible { store.doki.cancel() }
             if panel != nil { shutdown() }
             return
         }
@@ -346,7 +355,25 @@ private final class IslandPanel: NSPanel {
         panel = window
         window.setFrame(layout.frame(.compact), display: true)
         if layout.hasCamera { window.orderFrontRegardless() }
+        if let stage = store.doki.phase.panel { voice(stage) }
         tick()
+    }
+    var canPresentVoice: Bool { panel != nil && geometry != nil }
+    func voice(_ stage: DokiPanel?) {
+        guard let panel, geometry != nil else { return }
+        if let stage {
+            cancelWork()
+            unmonitor()
+            fromHover = false
+            state.pinned = false
+            panel.ignoresMouseEvents = false
+            resize(to: .voice(stage), animated: !reduced)
+            panel.orderFrontRegardless()
+            // Do not take keyboard focus from the user's target application.
+            monitor()
+        } else if state.mode.voiceActive {
+            if store.config.islandEnabled == false { shutdown() } else { collapse() }
+        }
     }
     var usesReminders: Bool { state.mode == .open && [.calendar, .todo].contains(state.page) }
     func tick() {
@@ -430,6 +457,7 @@ private final class IslandPanel: NSPanel {
     }
     func show(_ page: IslandPage? = nil, hover: Bool = false, agent: Widget? = nil) {
         guard let layout = geometry, let panel else { return }
+        if state.mode.voiceActive { store.doki.cancel() }
         store.popover = nil
         store.peek.close()
         cancelWork()
@@ -458,7 +486,7 @@ private final class IslandPanel: NSPanel {
     }
     func notify(_ widget: Widget) {
         guard let layout = geometry, let panel, store.config.islandNotices != false,
-            state.mode != .open
+            state.mode != .open, !state.mode.voiceActive
         else { return }
         cancelWork()
         resize(to: .notice(widget), animated: layout.hasCamera && !reduced)
@@ -484,7 +512,7 @@ private final class IslandPanel: NSPanel {
                     !self.state.mode.expanded
                 else { return }
                 self.show(hover: true)
-            } else if !self.state.pinned {
+            } else if !self.state.pinned && !self.state.mode.voiceActive {
                 self.collapse()
             }
         }
@@ -508,7 +536,7 @@ private final class IslandPanel: NSPanel {
                 if self.fromHover { self.panel?.makeKey() }
                 self.fromHover = false
                 self.hoverWork?.cancel()
-            } else if !self.state.pinned {
+            } else if !self.state.pinned && !self.state.mode.voiceActive {
                 self.collapse()
             }
             return event
@@ -518,7 +546,7 @@ private final class IslandPanel: NSPanel {
             if CommandLine.arguments.contains("--preview") { return }
         #endif
         global = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
-            if self?.state.pinned == false { self?.collapse() }
+            if self?.state.pinned == false, self?.state.mode.voiceActive == false { self?.collapse() }
         }
     }
     private func cancelWork() {
@@ -533,6 +561,10 @@ private final class IslandPanel: NSPanel {
         global = nil
     }
     func collapse(immediate: Bool = false) {
+        if state.mode.voiceActive && store.doki.panelVisible {
+            store.doki.cancel()
+            return
+        }
         guard let panel, let layout = geometry else { return }
         cancelWork()
         unmonitor()

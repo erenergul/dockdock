@@ -25,6 +25,19 @@
 
 ## Asistan
 
+### Doki ile konuş
+
+**⌥ Option’a iki kez basıp bırak** veya menü çubuğundan **DockDock → Doki ile konuş** seçeneğini kullan. İlk kullanımda macOS mikrofon ve konuşma tanıma izni ister. Konuşma dili için Asistan panelindeki dil seçimini kullan. Doki yalnızca cihaz içi tanımayı destekleyen dillerde çalışır.
+
+- **Dinliyorum** yazısını ve kırmızı noktayı görünce konuş. Çentikte ses seviyeni ve tanınan kelimeleri görürsün. “25 dakika odak başlat” diyerek dene.
+- Konuşman bitince kısa bir süre bekle. Hemen göndermek için kırmızı kareye tıkla veya tekrar iki kez ⌥ bas. **×** ile iptal edebilirsin.
+- Basit komutlar otomatik çalışır. Birden fazla adım, modelin önerdiği planlar ve “Hey Doki” ile verilen Mac komutları için önce onay istenir. Sonuçtaki hoparlör düğmesi metni okur. Mikrofon düğmesi yeni bir komut başlatır.
+- **Ayarlar → Doki** bölümünde çift Option kısayolunu kapatabilir, **Sonuçları seslendir** ve **“Hey Doki” ile uyandır** seçeneklerini ayrı ayrı açabilirsin. Son iki seçenek varsayılan olarak kapalıdır.
+
+**“Hey Doki” açıkken mikrofon arka planda çalışır.** Menü çubuğundaki turuncu mikrofon beklemeyi, kırmızı dalga komut dinlemeyi gösterir. Çentiği kapatınca bekleme yeniden başlar. Tamamen durdurmak için menüden **Hey Doki’yi kapat** seçeneğini kullan. Ekran kilitlendiğinde Doki dinlemeyi durdurur. DockDock ses kaydı saklamaz. Çentikteki ses tanıma ve model işlemleri Mac’te çalışır.
+
+### Asistan paneli
+
 Menü çubuğundaki **DockDock → Asistan…** seçeneğini kullan veya **Widget’lar** bölümünden Asistan’ı sabitle. **Ayarlar → Asistan kısayolu** açılırsa varsayılan tuşlar **⌃⌥A** olur.
 
 **Mac komutu** sekmesinde yazıp Enter’a bas. Ses için dili seç, mikrofona dokun, konuşup durdur. Tanınan metni düzeltip ok düğmesine bas. Dinleme en fazla 30 saniye sürer. Mikrofon ve Konuşma Tanıma izinleriyle seçili dilde cihaz içi tanıma gerekir. Yazılı komutlar için bu izinler veya API anahtarı gerekmez.

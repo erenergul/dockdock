@@ -132,7 +132,10 @@ struct IslandSurface: View {
         let second = split ? columns[1] : nil
         GeometryReader { bounds in
             ZStack(alignment: .top) {
-                if let task = columns.first {
+                if state.mode.voiceActive {
+                    IslandTaskGlass(shape: shape, tint: .cyan, trailingTint: Color(hex: 0xa974ff))
+                        .frame(width: size.width, height: size.height).allowsHitTesting(false)
+                } else if let task = columns.first {
                     IslandTaskGlass(
                         shape: shape, tint: task.outcome?.tint ?? task.agent.accent,
                         trailingTint: second?.outcome?.tint ?? second?.agent.accent
@@ -142,7 +145,11 @@ struct IslandSurface: View {
                 } else {
                     Color.black
                 }
-                if !state.mode.expanded {
+                if state.mode.voiceActive {
+                    DokiView(doki: store.doki, layout: layout)
+                        .frame(width: size.width, height: size.height, alignment: .top)
+                        .transition(.opacity.combined(with: .offset(y: reduced ? 0 : -8)))
+                } else if !state.mode.expanded {
                     VStack(spacing: 0) {
                         if split {
                             SplitTaskStrip(
@@ -209,7 +216,7 @@ struct IslandSurface: View {
                                 }
                             }.id(state.page).transition(.opacity).padding(.horizontal, 26)
                                 .frame(height: 264)
-                        case .idle, .compact, .live: EmptyView()
+                        case .idle, .compact, .live, .voice: EmptyView()
                         }
                     }
                     .frame(width: full.width, height: full.height, alignment: .top)

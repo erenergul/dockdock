@@ -124,9 +124,14 @@ final class Store: ObservableObject {
     var shelfChanged: (() -> Void)?
     var reminders = ReminderBook()
     var audio = AudioOutputs()
+    lazy var doki = Doki(store: self)
+    var dokiDraft: String?
     @Published var popover: String? {
         didSet {
             guard oldValue != popover else { return }
+            if oldValue == Widget.tool(.assistant).rawValue || popover == Widget.tool(.assistant).rawValue {
+                doki.manualPanel(self, visible: popover == Widget.tool(.assistant).rawValue)
+            }
             if popover != Widget.folders.rawValue || !openingFolder {
                 folderSource = nil
                 folderURL = nil

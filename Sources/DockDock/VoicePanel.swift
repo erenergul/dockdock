@@ -7,6 +7,18 @@ import SwiftUI
     @Published var listening = false
     @Published var levels = Array(repeating: 0.0, count: 22)
     @Published var error = ""
+    // The Island consumes partial text directly. In standby it is never
+    // published to the manual assistant or persisted as a transcript.
+    var partial: ((String) -> Void)?
+    var ended: ((String?) -> Void)?
+    var meter: ((Double) -> Void)?
+    var stoppedCapturing: (() -> Void)?
+    var isSpeaking: Bool { speaker.isSpeaking }
+    func silence() { speaker.stopSpeaking(at: .immediate) }
+    private func complete(_ failure: String? = nil) {
+        stop()
+        ended?(failure)
+    }
     private var engine: AVAudioEngine?
     private var speech: SFSpeechRecognitionTask?
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
@@ -20,12 +32,13 @@ import SwiftUI
         engine = nil
         listening = false
         finishing = true
+        stoppedCapturing?()
         recognitionRequest?.endAudio()
         timeout?.cancel()
         let token = generation
         timeout = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(2)) } catch { return }
-            if self?.generation == token { self?.stop() }
+            if self?.generation == token { self?.complete() }
         }
     }
     private var timeout: Task<Void, Never>?
@@ -53,6 +66,11 @@ import SwiftUI
         listening = false
         levels = Array(repeating: 0, count: 22)
     }
+    nonisolated private static func authorizeSpeech() async -> SFSpeechRecognizerAuthorizationStatus {
+        await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
+        }
+    }
     func start(_ language: String) async {
         guard !Task.isCancelled else { return }
         stop()
@@ -66,13 +84,13 @@ import SwiftUI
                 "Idioma sin reconocimiento local.")
             return
         }
-        guard await AVCaptureDevice.requestAccess(for: .audio), token == generation else {
+        let hasAccess = await AVCaptureDevice.requestAccess(for: .audio)
+        guard token == generation, !Task.isCancelled else { return }
+        guard hasAccess else {
             error = tr("Mikrofon izni gerekiyor.", "Allow microphone access.", "Permite el micrófono.")
             return
         }
-        let status = await withCheckedContinuation { continuation in
-            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
-        }
+        let status = await Self.authorizeSpeech()
         guard token == generation, !Task.isCancelled else { return }
         guard status == .authorized, recognizer.isAvailable else {
             error = tr(
@@ -83,7 +101,9 @@ import SwiftUI
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = true
-        request.contextualStrings = ["Codex", "DockDock", "Antigravity", "Spotify", "GitHub"]
+        request.contextualStrings = [
+            "Hey Doki", "Doki", "Codex", "DockDock", "Antigravity", "Spotify", "GitHub",
+        ]
         let audio = AVAudioEngine()
         let node = audio.inputNode
         let format = node.outputFormat(forBus: 0)
@@ -97,17 +117,27 @@ import SwiftUI
         Self.tap(node, format, request) { [weak self] level in
             Task { @MainActor in
                 guard let self, self.generation == token else { return }
-                self.levels = Array(self.levels.dropFirst()) + [level]
+                if let meter = self.meter {
+                    meter(level)
+                } else {
+                    self.levels = Array(self.levels.dropFirst()) + [level]
+                }
             }
         }
+        recognizer.queue = .main
         speech = recognizer.recognitionTask(with: request) { [weak self] result, err in
             let words = result?.bestTranscription.formattedString
             let final = result?.isFinal == true
             Task { @MainActor in
                 guard let self, self.generation == token else { return }
-                if let words { self.text = words }
-                if let err, self.text.isEmpty { self.error = err.localizedDescription }
-                if final || err != nil { self.stop() }
+                if let words {
+                    if let partial = self.partial { partial(words) } else { self.text = words }
+                }
+                guard self.generation == token else { return }
+                if let err, self.text.isEmpty, self.ended == nil { self.error = err.localizedDescription }
+                if final || err != nil {
+                    self.complete(final ? nil : err?.localizedDescription)
+                }
             }
         }
         do {
@@ -119,6 +149,11 @@ import SwiftUI
             self.error = error.localizedDescription
             return
         }
+        renewDeadline()
+    }
+    func renewDeadline() {
+        let token = generation
+        timeout?.cancel()
         timeout = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(30)) } catch { return }
             if self?.generation == token { self?.finish() }
@@ -128,7 +163,7 @@ import SwiftUI
         _ node: AVAudioInputNode, _ format: AVAudioFormat, _ request: SFSpeechAudioBufferRecognitionRequest,
         meter: @escaping @Sendable (Double) -> Void
     ) {
-        node.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+        node.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in
             request.append(buffer)
             guard let channel = buffer.floatChannelData?[0] else { return }
             var peak: Float = 0
@@ -583,41 +618,47 @@ struct VoicePanel: View {
                     }.accessibilityLabel(tr("Seslendir", "Read aloud", "Leer"))
                 }
             }
-        }.onAppear { focused = true }
-            .onChange(of: provider, initial: true) { _, p in
-                reset()
-                key = ""
-                model = UserDefaults.standard.string(forKey: "assistant.model." + p.rawValue) ?? p.sample
+        }.onAppear {
+            focused = true
+            if let draft = store.dokiDraft {
+                voice.text = draft
+                store.dokiDraft = nil
             }
-            #if DEBUG
-                .task {
-                    if CommandLine.arguments.contains("--preview")
-                        && CommandLine.arguments.contains("--plan-demo")
-                    {
-                        try? await Task.sleep(for: .milliseconds(95))
-                        voice.text = "25 dakika odak başlat sonra Codex limiti"
-                        try? await Task.sleep(for: .milliseconds(100))
-                        submit()
-                    }
+        }
+        .onChange(of: provider, initial: true) { _, p in
+            reset()
+            key = ""
+            model = UserDefaults.standard.string(forKey: "assistant.model." + p.rawValue) ?? p.sample
+        }
+        #if DEBUG
+            .task {
+                if CommandLine.arguments.contains("--preview")
+                    && CommandLine.arguments.contains("--plan-demo")
+                {
+                    try? await Task.sleep(for: .milliseconds(95))
+                    voice.text = "25 dakika odak başlat sonra Codex limiti"
+                    try? await Task.sleep(for: .milliseconds(100))
+                    submit()
                 }
-            #endif
-            .onChange(of: voice.text) {
-                proposal = nil
-                completed = 0
-                insertion = nil
-                button = nil
-                guidance = nil
             }
-            .onChange(of: mode) {
-                reset()
-                key = ""
-                voice.text = ""
-            }
-            .onDisappear {
-                reset()
-                key = ""
-                voice.text = ""
-            }
+        #endif
+        .onChange(of: voice.text) {
+            proposal = nil
+            completed = 0
+            insertion = nil
+            button = nil
+            guidance = nil
+        }
+        .onChange(of: mode) {
+            reset()
+            key = ""
+            voice.text = ""
+        }
+        .onDisappear {
+            reset()
+            key = ""
+            voice.text = ""
+        }
     }
 }
 

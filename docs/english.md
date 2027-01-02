@@ -46,6 +46,14 @@ id="REPLACE_WITH_WIDGET_UUID"
 
 ## Assistant
 
+Press and release **⌥ Option twice** or choose **DockDock → Talk to Doki** in the menu bar. Allow microphone and speech recognition access when asked. Select your speech language in the Assistant panel. Wait for the red dot and **Listening**, then say “Start focus 25”. The Island shows the waveform and transcript. Pause to submit, press the red stop button to finish immediately, or click **×** to cancel. Simple commands run automatically. Multi-step plans and Mac commands triggered by “Hey Doki” require confirmation.
+
+<p align="center">
+  <img src="gallery/doki.png" width="536" alt="Doki in the Island with a live waveform and transcript in Turkish">
+</p>
+
+In **Settings → Doki**, you can disable double Option, enable spoken results or turn on **Wake with “Hey Doki”**. Both voice options are off by default. Wake mode keeps the microphone active in the background. The menu bar shows an orange microphone while waiting and a red waveform during commands. Closing the Island resumes waiting. Choose **Turn off Hey Doki** in the menu bar to stop. Doki pauses on screen lock, uses on-device speech recognition and does not save audio.
+
 Open **DockDock → Assistant…** from the menu bar or enable **Assistant shortcut** in Settings for **⌃⌥A**. Type “Start focus 25” or “Open Safari”. You can also dictate, review the transcript and submit. Mac commands work without a model.
 
 <p align="center">

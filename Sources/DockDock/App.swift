@@ -42,6 +42,10 @@ struct DockDock {
             return
         }
         let app = NSApplication.shared
+        if args.contains("--voice-status") {
+            print(Doki.accessSummary)
+            return
+        }
         if CommandLine.arguments.contains("--preview-status") {
             print("ScreenCapture:", CGPreflightScreenCaptureAccess() ? "allowed" : "permission required")
             print("Accessibility:", AXIsProcessTrusted() ? "allowed" : "permission required")
@@ -146,7 +150,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var ticks = 0
     private var screenAsleep = false
     private var sessionInactive = false
-    private var suspended: Bool { screenAsleep || sessionInactive }
+    private var screenLocked = false
+    private var suspended: Bool { screenAsleep || sessionInactive || screenLocked }
     private var dockScreen: NSScreen? {
         NSScreen.screens.first(where: { $0.displayID == store.config.displayID })
             ?? NSScreen.screens.first
@@ -212,6 +217,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store.tools.observeUsage()
         configureShortcut()
         position()
+        setupDoki(preview: preview)
         if !preview { updateTools() }
         if CommandLine.arguments.contains("--gallery") {
             store.page = 1
@@ -320,6 +326,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             guard let card = store.cards.window else { throw PreviewFailure.render }
                             try await save(card, "glass-focus")
                             print("Glass slider and panel verified")
+                            NSApp.terminate(nil)
+                            return
+                        }
+                        if CommandLine.arguments.contains("--doki-demo"), let island,
+                            let window = island.testWindow
+                        {
+                            let doki = store.doki
+                            store.assistantMonitor.demoTask()
+                            island.tick()
+                            try await Task.sleep(for: .milliseconds(450))
+                            let previous = island.testMode
+                            doki.simulate("25 dakika odak başlat", finish: false)
+                            try await save(window, "doki-listening")
+                            guard island.testMode == .voice(.prompt), doki.phase == .listening else {
+                                throw PreviewFailure.render
+                            }
+                            doki.simulate("25 dakika odak başlat sonra Codex limiti")
+                            try await save(window, "doki-review")
+                            guard island.testMode == .voice(.review), doki.steps.count == 2,
+                                !store.focus.inProgress
+                            else { throw PreviewFailure.render }
+                            doki.confirm()
+                            try await save(window, "doki-result")
+                            guard island.testMode == .voice(.result), doki.phase == .success,
+                                store.focus.inProgress
+                            else { throw PreviewFailure.render }
+                            doki.cancel()
+                            try await Task.sleep(for: .milliseconds(500))
+                            guard island.testMode == previous else { throw PreviewFailure.render }
+                            print("Doki prompt, transcript, review, result and restoration verified")
                             NSApp.terminate(nil)
                             return
                         }
@@ -764,6 +800,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.mainMenu = mainMenu
     }
 
+    private func setupDoki(preview: Bool) {
+        let service = store.doki
+        service.allowed = { [weak self] in
+            guard let self else { return false }
+            return !self.suspended && !self.recordingShortcut && !self.hiddenByFullScreen
+        }
+        service.present = { [weak self] stage in
+            guard let self, let island = self.island else { return }
+            if stage != nil && !island.canPresentVoice {
+                self.position()
+                if !island.canPresentVoice { self.store.doki.cancel() }
+            } else {
+                island.voice(stage)
+            }
+        }
+        guard !preview else { return }
+        service.indicator = { [weak self] standby, active in
+            guard let button = self?.status?.button else { return }
+            let label =
+                active
+                ? tr("Doki dinliyor", "Doki is listening", "Doki escucha")
+                : standby
+                    ? tr(
+                        "Mikrofon açık · Hey Doki bekleniyor", "Mic on · Waiting for Hey Doki",
+                        "Micrófono activo · Esperando Hey Doki") : "DockDock"
+            button.image = NSImage(
+                systemSymbolName: active ? "waveform.circle.fill" : standby ? "mic.fill" : "dock.rectangle",
+                accessibilityDescription: label)
+            button.contentTintColor = active ? .systemRed : standby ? .systemOrange : nil
+            button.toolTip = label
+        }
+        for key in ["com.apple.screenIsLocked", "com.apple.screenIsUnlocked"] {
+            DistributedNotificationCenter.default().addObserver(
+                self, selector: #selector(lockChanged(_:)), name: Notification.Name(key), object: nil)
+        }
+        service.enable()
+    }
+    @objc private func lockChanged(_ note: Notification) {
+        screenLocked = note.name.rawValue == "com.apple.screenIsLocked"
+        if screenLocked { endWindowPreviews(note) } else { refresh(note) }
+    }
+    @objc private func listenNow() { store.doki.activate() }
+    @objc private func cancelDoki() { store.doki.cancel() }
+    @objc private func stopWake() { store.doki.setWake(false) }
+
     @objc private func openVoicePanel() { showCard(.tool(.assistant)) }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -780,6 +861,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(
             withTitle: DockTool.assistant.title + "…", action: #selector(openVoicePanel), keyEquivalent: ""
         ).target = self
+        if store.doki.panelVisible {
+            menu.addItem(
+                withTitle: tr("Doki’yi kapat", "Dismiss Doki", "Cerrar Doki"), action: #selector(cancelDoki),
+                keyEquivalent: ""
+            ).target = self
+        } else {
+            let shortcut = store.doki.doubleOption ? "   ⌥ ⌥" : ""
+            menu.addItem(
+                withTitle: tr("Doki ile konuş", "Talk to Doki", "Hablar con Doki") + shortcut,
+                action: #selector(listenNow), keyEquivalent: ""
+            ).target = self
+        }
+        if store.doki.wakeEnabled {
+            menu.addItem(
+                withTitle: tr("Hey Doki’yi kapat", "Turn off Hey Doki", "Desactivar Hey Doki"),
+                action: #selector(stopWake), keyEquivalent: ""
+            ).target = self
+        }
         if store.config.islandEnabled != false {
             menu.addItem(
                 withTitle: tr("Çentiği aç", "Open Island", "Abrir isla"), action: #selector(openIsland),
@@ -863,6 +962,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         {
             screenAsleep = true
         }
+        store.doki.setSuspended(suspended)
         if suspended {
             for dock in [self] + Array(mirrors.values) {
                 dock.decoration.suspend(parent: dock.panel)
@@ -879,6 +979,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             screenAsleep = false
         }
         if notification.name == NSWorkspace.sessionDidBecomeActiveNotification { sessionInactive = false }
+        store.doki.setSuspended(suspended)
         if notification.name == NSWorkspace.didWakeNotification { endWindowPreviews(notification) }
         guard !suspended else { return }
         if notification.name == NSWorkspace.didTerminateApplicationNotification,

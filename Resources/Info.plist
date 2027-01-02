@@ -42,7 +42,7 @@
     <key>NSCameraUsageDescription</key>
     <string>Show a mirror preview only while the camera widget is open.</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Listen to a command while the assistant is recording.</string>
+    <string>Listen for a command when you start Doki, or listen in the background for Hey Doki only if you enable it.</string>
     <key>NSSpeechRecognitionUsageDescription</key>
     <string>Transcribe your spoken command on this Mac.</string>
     <key>NSBluetoothAlwaysUsageDescription</key>

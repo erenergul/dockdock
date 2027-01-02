@@ -44,6 +44,14 @@ GitHub’da son derlemeyi ve açık PR’ları gör. Ekranın bir bölümünü k
 
 ## Asistan
 
+**⌥ Option’a iki kez bas**, çentikte “Dinliyorum” yazınca “25 dakika odak başlat” de. Ses dalgası ve tanınan metin konuşurken görünür. Durakladığında Doki komutu işler ve sonucu çentikte gösterir.
+
+<p align="center">
+  <img src="docs/gallery/doki.png" width="536" alt="Çentikte Doki’nin dinleme göstergesi, ses dalgası ve canlı komut metni">
+</p>
+
+**Ayarlar → Doki** bölümünden sesli yanıtları ve “Hey Doki” ile uyandırmayı açabilirsin. İkisi de başlangıçta kapalıdır. “Hey Doki” açıkken mikrofon arka planda çalışır. Turuncu mikrofon simgesi beklediğini gösterir. Konuşma Mac’te tanınır.
+
 Menü çubuğunda **DockDock → Asistan…** ile aç. “25 dakika odak başlat” veya “Safari ve Codex’i yan yana aç” yaz. Mikrofonla da söyleyebilirsin. Komutu gözden geçirip gönder.
 
 <p align="center">

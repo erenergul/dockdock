@@ -463,6 +463,7 @@ struct Editor: View {
                 tr("Asistan kısayolu", "Assistant shortcut", "Atajo del asistente"),
                 isOn: Binding(
                     get: { store.config.voiceShortcut == true }, set: { store.config.voiceShortcut = $0 }))
+            DokiSettings(doki: store.doki)
             WidgetPreferences(store: store)
             Divider()
             Picker(tr("Ekran", "Display", "Pantalla"), selection: $store.config.displayID) {
