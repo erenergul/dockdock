@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import Speech
 
@@ -45,10 +46,9 @@ import Speech
                 _ = try await LocalUtility.output(
                     "/usr/bin/say",
                     ["-v", "Yelda", "-o", file.path, sample])
-                let request = SFSpeechURLRecognitionRequest(url: file)
-                request.requiresOnDeviceRecognition = true
-                request.shouldReportPartialResults = true
-                request.contextualStrings = DictationSession.vocabulary
+                let audio = try AVAudioFile(forReading: file)
+                let request = DictationSession.recognitionStream(
+                    format: audio.processingFormat, waitingForWake: true)
                 engine.queue = .main
                 task = engine.recognitionTask(with: request) { [weak self] response, error in
                     guard let self, self.index == cycle else { return }
@@ -68,6 +68,15 @@ import Speech
                     }
                     if let error { self.finish(error.localizedDescription, 2) }
                 }
+                while audio.framePosition < audio.length {
+                    guard
+                        let buffer = AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: 2048)
+                    else { throw UtilityError.unavailable }
+                    try audio.read(into: buffer)
+                    if buffer.frameLength == 0 { break }
+                    request.append(buffer)
+                }
+                request.endAudio()
             } catch { finish(error.localizedDescription, 2) }
         }
     }

@@ -164,14 +164,35 @@ private final class SpeechPipe: @unchecked Sendable {
         "Hey Doki", "Hey Doki,", "Doki", "Codex", "DockDock", "Antigravity", "Spotify", "GitHub",
         "odak başlat",
     ]
+    /// A request can drop speech starting at sample zero. Prepend silence in
+    /// the input format before handing the stream to the microphone tap.
+    static func recognitionStream(format: AVAudioFormat, waitingForWake: Bool)
+        -> SFSpeechAudioBufferRecognitionRequest
+    {
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = true
+        request.shouldReportPartialResults = true
+        request.contextualStrings = vocabulary
+        // Wake matching discards text before the phrase. Dictation and
+        // spoken approvals must preserve their original start exactly.
+        guard waitingForWake else { return request }
+        let frames = AVAudioFrameCount(0.75 * format.sampleRate)
+        if frames > 0, let silence = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) {
+            silence.frameLength = frames
+            for channel in UnsafeMutableAudioBufferListPointer(silence.mutableAudioBufferList) {
+                if let data = channel.mData { memset(data, 0, Int(channel.mDataByteSize)) }
+            }
+            request.append(silence)
+        }
+        return request
+    }
     private func beginSegment(_ recognizer: SFSpeechRecognizer) {
         let token = generation
         segment = UUID()
         let segment = self.segment
-        let request = SFSpeechAudioBufferRecognitionRequest()
-        request.requiresOnDeviceRecognition = true
-        request.shouldReportPartialResults = true
-        request.contextualStrings = Self.vocabulary
+        guard let engine else { return }
+        let request = Self.recognitionStream(
+            format: engine.inputNode.outputFormat(forBus: 0), waitingForWake: keepWaiting?() == true)
         let previous = speech
         recognitionRequest = request
         pipe.replace(request)
