@@ -144,7 +144,9 @@ Codex, Antigravity ve Claude Code görevlerini takip et. Dönen halka çalışma
 
 Menü çubuğundaki **Kurulum rehberi** ile Dock konumunu, kart stilini ve kullanacağın özelliklerin izinlerini seç.
 
-DockDock, SwiftUI ve AppKit ile geliştirilen açık kaynaklı bir macOS uygulamasıdır. macOS’un kendi Dock ayarlarını değiştirmez. Kaynaktan derlemek için macOS 14 veya üzeri ve Xcode 16 veya üzeri gerekir.
+İki Dock üst üste geliyorsa **Ayarlar → macOS Dock’unu gizle** seçeneğini aç. DockDock, imleci ekran kenarına götürdüğünde sistem Dock’unun açılmasını bir saat geciktirir. Çıkınca önceki ayarların geri gelir.
+
+DockDock, SwiftUI ve AppKit ile geliştirilen açık kaynaklı bir macOS uygulamasıdır. Kaynaktan derlemek için macOS 14 veya üzeri ve Xcode 16 veya üzeri gerekir.
 
 ```sh
 git clone https://github.com/erenergul/dockdock.git

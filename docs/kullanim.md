@@ -13,7 +13,8 @@
 - **Tam ekranda DockDock’u gizle** varsayılan olarak açıktır. Tam ekrana geçtiğinde o ekrandaki panel ve çentik gizlenir. Çıktığında masaüstü için seçtiğin görünürlük ayarı yeniden geçerli olur. Otomatik gizleme ayrı bir ayardır ve varsayılan olarak kapalıdır.
 - Paneldeki ince ayırıcıları sürükleyerek simgeleri boyutlandır. Sağ tık menüsüyle konumu, büyütmeyi ve otomatik gizlemeyi ayarla. Panel sığmadığında önce simgeler küçülür, sonra kaydırma devreye girer.
 - **Temalar** bölümünde alan başına 25 görünümden birini seç. **Liquid Glass** seçiliyken üstteki **Şeffaflık** sürgüsü Dock ve panellerin arka planını değiştirir. Her çalışma alanı kendi ayarını hatırlar. macOS’ta saydamlığı azaltma açıkken arka plan opak kalır. Piksel ve Plak temalarında bazı uygulamalar için özel çizimler bulunur. Diğer uygulamalar kendi simgelerini kullanır.
-- **Ayarlar** tüm alanların ekranını, kenarını, boşluğunu ve büyütmesini yönetir. Otomatik gizlemede imleci seçilen kenarın ortasına götür. Tek ekranı veya her ekranda ayrı bir paneli seçebilirsin. macOS Dock’unu otomatik gizlemek için aynı sayfadaki sistem ayarları bağlantısını kullanabilirsin.
+- **Ayarlar** tüm alanların ekranını, kenarını, boşluğunu ve büyütmesini yönetir. Otomatik gizlemede imleci seçilen kenarın ortasına götür. Tek ekranı veya her ekranda ayrı bir paneli seçebilirsin.
+- **Ayarlar → macOS Dock’unu gizle** varsayılan olarak kapalıdır. Menü çubuğundaki **Görünürlük** menüsünden de açabilirsin. Bu seçenek macOS’un otomatik gizleme özelliğini açar ve imleç ekran kenarına geldiğinde sistem Dock’unun görünmesini en az bir saat geciktirir. Değişiklik uygulanırken sistem Dock’u kısa süreliğine yeniden başlar. **⌥⌘D** ile sistem Dock’unu elle gösterip gizleyebilirsin. Seçeneği kapattığında veya DockDock’tan çıktığında önceki ayarların geri gelir. Bu sırada elle değiştirdiğin değerler korunur.
 
 ![DockDock widget galerisi](dockdock.png)
 

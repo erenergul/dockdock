@@ -142,7 +142,9 @@ On displays without a notch, open the same tools from the menu bar.
 
 ## Build
 
-DockDock is an open-source macOS app built with SwiftUI and AppKit. It leaves the system Dock settings unchanged. Building from source requires macOS 14 or later and Xcode 16 or later.
+If both Docks appear at the same edge, turn on **Settings → Hide the macOS Dock**. This optional setting enables auto-hide and delays the system Dock’s response to the pointer by at least an hour. The Dock restarts briefly when the change takes effect. Turn the setting off or quit DockDock to restore your previous preferences. Press **⌥⌘D** to toggle the system Dock manually.
+
+DockDock is an open-source macOS app built with SwiftUI and AppKit. Building from source requires macOS 14 or later and Xcode 16 or later.
 
 ```sh
 git clone https://github.com/erenergul/dockdock.git

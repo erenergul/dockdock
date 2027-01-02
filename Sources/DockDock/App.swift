@@ -15,6 +15,10 @@ final class DockHost<Content: View>: NSHostingView<Content> {
 struct DockDock {
     @MainActor static func main() {
         let args = CommandLine.arguments
+        if args.count == 3, args[1] == "--restore-system-dock", let id = UUID(uuidString: args[2]) {
+            do { try SystemDock.recover(id: id) } catch { exit(1) }
+            return
+        }
         if args.dropFirst().first == "--widget" {
             do {
                 let output = try StatusCommand.run(Array(args.dropFirst(2)))
@@ -165,6 +169,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private var visibleFrame = CGRect.zero
 
+    func applicationWillTerminate(_ notification: Notification) {
+        SystemDock.shared.finish()
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         configureMenu()
         configureWindows()
@@ -225,7 +233,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         configureShortcut()
         position()
         setupDoki(preview: preview)
-        if !preview { ReleaseMonitor.shared.start() }
+        if !preview {
+            SystemDock.shared.start()
+            ReleaseMonitor.shared.start()
+        }
         if !preview { updateTools() }
         if CommandLine.arguments.contains("--gallery") {
             store.page = 1
@@ -935,6 +946,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.tag = i
             item.state = store.config.visibility == rule ? .on : .off
         }
+        modes.addItem(.separator())
+        let systemDock = modes.addItem(
+            withTitle: SystemDock.title, action: #selector(toggleSystemDock), keyEquivalent: "")
+        systemDock.target = self
+        systemDock.state = SystemDock.shared.enabled ? .on : .off
         menu.addItem(withTitle: tr("Görünürlük", "Visibility", "Visibilidad"), action: nil, keyEquivalent: "")
             .submenu = modes
         menu.addItem(
@@ -1111,6 +1127,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store.config.visibility = VisibilityRule.allCases[sender.tag]
     }
 
+    @objc private func toggleSystemDock() {
+        let dock = SystemDock.shared
+        dock.setEnabled(!dock.enabled)
+        if dock.failed {
+            store.page = 3
+            showEditor()
+        }
+    }
     @objc private func toggleDock() { store.hidden.toggle() }
     @objc private func selectSpace(_ sender: NSMenuItem) {
         if let id = sender.representedObject as? UUID { store.config.selected = id }

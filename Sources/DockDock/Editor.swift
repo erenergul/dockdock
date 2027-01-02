@@ -456,6 +456,7 @@ struct Editor: View {
                     "Se aplica a todos los espacios.")
             ).foregroundStyle(
                 .secondary)
+            SystemDockOptions()
             RecoveryPanel(store: store)
             UpdateOptions()
             IslandSettings(store: store)
@@ -595,9 +596,9 @@ struct Editor: View {
             HStack {
                 Text(
                     tr(
-                        "macOS Dock’unu otomatik gizlemek için sistem ayarlarını kullan.",
-                        "Use System Settings to auto-hide the macOS Dock.",
-                        "Para ocultar el Dock de macOS, usa Ajustes del Sistema."))
+                        "macOS Dock’unu göstermek veya gizlemek için ⌥⌘D tuşlarına bas.",
+                        "Press ⌥⌘D to show or hide the macOS Dock.",
+                        "Pulsa ⌥⌘D para mostrar u ocultar el Dock de macOS."))
                 Spacer()
                 Button(tr("Masaüstü ve Dock…", "Desktop & Dock…", "Escritorio y Dock…")) {
                     NSWorkspace.shared.open(
