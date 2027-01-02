@@ -142,6 +142,46 @@ final class WindowPreviewTests: XCTestCase {
     }
 
     @MainActor
+    func testInterruptedPreviewsDismissImmediatelyAndLeaveOtherCardsOpen() throws {
+        guard ProcessInfo.processInfo.environment["DOCKDOCK_TEST_PANELS"] == "1" else {
+            throw XCTSkip("Optional test presents local sample panels")
+        }
+        _ = NSApplication.shared
+        let screen = try XCTUnwrap(NSScreen.main).visibleFrame
+        let dock = CGRect(x: screen.midX - 150, y: screen.minY + 8, width: 300, height: 64)
+        let tile = CGRect(x: dock.midX - 28, y: dock.minY, width: 56, height: 56)
+        var config = Configuration(first: Space(name: "Test", symbol: "star", theme: .glass))
+        config.switcherMode = .off
+        let store = Store(testConfiguration: config)
+        store.panelFrame = { dock }
+        defer {
+            store.peek.close()
+            store.cards.dismiss(immediately: true)
+            store.popover = nil
+        }
+        store.peek.show(
+            Text("Demo"), tile: tile, dock: dock, screen: screen, edge: .bottom, theme: .glass,
+            style: .liquid, junction: store.cards.junction, interactive: true)
+        XCTAssertTrue(store.peek.isOpen)
+        store.endWindowPreviews()
+        XCTAssertFalse(store.peek.isOpen)
+        XCTAssertNil(store.cards.junction.state)
+
+        store.toggleCard(.windows)
+        let switcher = try XCTUnwrap(store.cards.window)
+        store.endWindowPreviews()
+        store.endWindowPreviews()
+        XCTAssertNil(store.popover)
+        XCTAssertNil(store.cards.window)
+        XCTAssertNil(switcher.contentView)
+        store.toggleCard(.clock)
+        let clock = try XCTUnwrap(store.cards.window)
+        store.endWindowPreviews()
+        XCTAssertTrue(store.cards.window === clock)
+        XCTAssertNotNil(clock.contentView)
+    }
+
+    @MainActor
     func testLiveFeedHandoffAndDismissal() async throws {
         guard #available(macOS 14.4, *),
             ProcessInfo.processInfo.environment["DOCKDOCK_TEST_CAPTURE"] == "1",

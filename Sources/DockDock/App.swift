@@ -91,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for key in Array(mirrors.keys) where !screens.contains(where: { $0.stableKey == key }) {
             guard let child = mirrors.removeValue(forKey: key) else { continue }
             child.hoverTimer?.invalidate()
+            child.store.endWindowPreviews()
             child.store.hidden = true
             child.store.cards.dismiss(immediately: true)
             child.panel.contentView = nil
@@ -172,6 +173,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ] {
             NSWorkspace.shared.notificationCenter.addObserver(
                 self, selector: #selector(refresh(_:)), name: name, object: nil)
+        }
+        for name in [
+            NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
+            NSWorkspace.sessionDidResignActiveNotification,
+        ] {
+            NSWorkspace.shared.notificationCenter.addObserver(
+                self, selector: #selector(endWindowPreviews(_:)), name: name, object: nil)
         }
         NotificationCenter.default.addObserver(
             self, selector: #selector(refresh(_:)),
@@ -832,7 +840,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.collectionBehavior = store.config.dockBehavior
     }
 
+    @objc private func endWindowPreviews(_ notification: Notification) {
+        store.endWindowPreviews()
+        for child in mirrors.values { child.store.endWindowPreviews() }
+    }
+
     @objc private func refresh(_ notification: Notification) {
+        if notification.name == NSWorkspace.didWakeNotification { endWindowPreviews(notification) }
         if notification.name == NSWorkspace.didTerminateApplicationNotification,
             let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
         {

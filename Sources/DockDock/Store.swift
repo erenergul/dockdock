@@ -136,6 +136,15 @@ final class Store: ObservableObject {
         }
     }
 
+    // Sleep can interrupt capture without another mouse-exit event. Tear down
+    // the old streams immediately and let the next hover request fresh windows.
+    func endWindowPreviews() {
+        peek.close()
+        guard popover == Widget.windows.rawValue else { return }
+        cards.dismiss(immediately: true)
+        popover = nil
+    }
+
     func toggleCard(_ widget: Widget) {
         popover = popover == widget.rawValue ? nil : widget.rawValue
     }
