@@ -244,6 +244,14 @@ struct Editor: View {
 
     private var pins: some View {
         VStack(spacing: 0) {
+            Label(
+                tr("Simgeleri ve widget’ları üstteki Dock’ta sürükle. Uygulamaların sırasını aşağıdaki oklarla da değiştirebilirsin.",
+                   "Drag icons and widgets in the Dock above, or use the arrows below to reorder apps.",
+                   "Arrastra iconos y widgets en el Dock superior o usa las flechas para ordenar las apps."),
+                systemImage: "arrow.left.and.right")
+                .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+            Divider()
             if space.pins.isEmpty {
                 ContentUnavailableView(
                     tr("Henüz öğe yok", "No items yet", "Sin elementos"), systemImage: "square.stack",

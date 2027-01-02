@@ -291,9 +291,8 @@ struct Space: Codable, Identifiable, Equatable {
             pins.indices.contains(index + offset)
         else { return }
         let other = pins[index + offset].id.uuidString
-        if var layout = order, let a = layout.firstIndex(of: id.uuidString),
-            let b = layout.firstIndex(of: other)
-        {
+        var layout = keys
+        if let a = layout.firstIndex(of: id.uuidString), let b = layout.firstIndex(of: other) {
             layout.swapAt(a, b)
             order = layout
         }

@@ -208,7 +208,14 @@ struct DockBar: View {
             m.vertical
             ? AnyLayout(VStackLayout(spacing: m.gap)) : AnyLayout(HStackLayout(spacing: m.gap))
         let content = layout {
-            menu(m)
+            if preview {
+                menu(m, size: m.size)
+            } else {
+                VStack(spacing: 0) {
+                    menu(m, size: m.size - 4)
+                    DesktopButton(store: store, size: m.size)
+                }.frame(width: m.size, height: m.size)
+            }
             separator(m)
             ForEach(m.keys, id: \.self) { key in
                 slot(key, m, lens)
@@ -392,9 +399,13 @@ struct DockBar: View {
         }
     }
 
-    private func menu(_ m: Metrics) -> some View {
+    private func menu(_ m: Metrics, size: CGFloat) -> some View {
         Menu {
             Button(tr("DockDock ayarları…", "DockDock settings…", "Ajustes de DockDock…")) {
+                store.openSettings?()
+            }
+            Button(tr("Simgeleri sırala…", "Reorder icons…", "Ordenar iconos…")) {
+                store.page = 0
                 store.openSettings?()
             }
             Button(tr("Widget ekle…", "Add widgets…", "Añadir widgets…")) {
@@ -424,11 +435,10 @@ struct DockBar: View {
             }
             Button(tr("Çık", "Quit", "Salir")) { NSApp.terminate(nil) }
         } label: {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: m.size, height: m.size)
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: size, height: size)
         }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).frame(
-            width: m.size, height: m.size
-        ).help(
-            space.name)
+            width: m.size, height: size
+        ).help(space.name)
     }
 
     private func separator(_ m: Metrics) -> some View {

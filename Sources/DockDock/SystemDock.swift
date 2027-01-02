@@ -3,17 +3,20 @@ import SwiftUI
 struct DockPreferences: Codable, Equatable {
     var autoHide: Bool?
     var delay: Double?
+    var intoApplication: Bool?
 
     var hidden: Self {
-        Self(autoHide: true, delay: max(3600, delay ?? 0))
+        Self(autoHide: true, delay: max(3600, delay ?? 0), intoApplication: true)
     }
 
     // Restore only values we actually changed and that still match our override.
-    func restored(from current: Self) -> Self {
+    func restored(from current: Self, managesTarget: Bool = true) -> Self {
         let applied = hidden
         return Self(
             autoHide: current.autoHide == applied.autoHide ? autoHide : current.autoHide,
-            delay: current.delay == applied.delay ? delay : current.delay)
+            delay: current.delay == applied.delay ? delay : current.delay,
+            intoApplication: managesTarget && current.intoApplication == applied.intoApplication
+                ? intoApplication : current.intoApplication)
     }
 }
 
@@ -21,6 +24,12 @@ struct DockOverride {
     private struct Backup: Codable {
         let id: UUID
         let original: DockPreferences
+        // Earlier backups only owned auto-hide and delay.
+        let managesTarget: Bool?
+
+        func recovered(_ current: DockPreferences) -> DockPreferences {
+            original.restored(from: current, managesTarget: managesTarget == true)
+        }
     }
 
     enum Failure: Error { case busy, preferences, watchdog }
@@ -41,7 +50,8 @@ struct DockOverride {
             return number
         }
         return try DockPreferences(
-            autoHide: value("autohide")?.boolValue, delay: value("autohide-delay")?.doubleValue)
+            autoHide: value("autohide")?.boolValue, delay: value("autohide-delay")?.doubleValue,
+            intoApplication: value("minimize-to-application")?.boolValue)
     }
 
     private func apply(_ target: DockPreferences, to current: DockPreferences) throws {
@@ -52,6 +62,11 @@ struct DockOverride {
         }
         if current.autoHide != target.autoHide {
             CFPreferencesSetValue("autohide" as CFString, target.autoHide as CFPropertyList?, app, user, host)
+        }
+        if current.intoApplication != target.intoApplication {
+            CFPreferencesSetValue(
+                "minimize-to-application" as CFString,
+                target.intoApplication as CFPropertyList?, app, user, host)
         }
         guard try read() == target else { throw Failure.preferences }
         restart()
@@ -74,8 +89,8 @@ struct DockOverride {
 
     func hide(id: UUID) throws {
         let current = try read()
-        let original = try backup()?.original.restored(from: current) ?? current
-        let data = try JSONEncoder().encode(Backup(id: id, original: original))
+        let original = try backup()?.recovered(current) ?? current
+        let data = try JSONEncoder().encode(Backup(id: id, original: original, managesTarget: true))
         try data.write(to: file, options: .atomic)
         try apply(original.hidden, to: current)
     }
@@ -83,7 +98,7 @@ struct DockOverride {
     func restore(id: UUID? = nil) throws {
         guard let saved = try backup(), id == nil || saved.id == id else { return }
         let current = try read()
-        try apply(saved.original.restored(from: current), to: current)
+        try apply(saved.recovered(current), to: current)
         try FileManager.default.removeItem(at: file)
     }
 
@@ -188,9 +203,9 @@ struct SystemDockOptions: View {
                 .toggleStyle(.switch)
             Text(
                 tr(
-                    "İmleci ekran kenarına götürdüğünde macOS Dock’u en az bir saat gizli kalır. Bu seçenek Dock’u yeniden başlatır. DockDock’tan çıkınca önceki ayarların geri gelir.",
-                    "While DockDock runs, the pointer must stay at the edge for at least an hour. Quitting restores your settings. Changing this option restarts the macOS Dock.",
-                    "Mientras DockDock esté abierto, el puntero debe permanecer en el borde al menos una hora. Al salir se restauran tus ajustes. Cambiar esta opción reinicia el Dock de macOS."
+                    "İmleci ekran kenarına götürdüğünde macOS Dock’u en az bir saat gizli kalır. Pencereler uygulama simgelerine küçülür. Dock kısa süreliğine yeniden başlar. DockDock’tan çıkınca önceki ayarların geri gelir.",
+                    "While DockDock runs, the pointer must stay at the edge for at least an hour. Windows minimize into app icons. Quitting restores your settings. Changing this option restarts the macOS Dock.",
+                    "Mientras DockDock esté abierto, el puntero debe permanecer en el borde al menos una hora. Las ventanas se minimizan en el icono de la app. Al salir se restauran tus ajustes. Cambiar esta opción reinicia el Dock de macOS."
                 )
             ).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if dock.failed {

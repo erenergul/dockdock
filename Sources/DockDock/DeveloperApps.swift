@@ -88,7 +88,7 @@ struct DeveloperAppsPanel: View {
                     VStack(spacing: 6) {
                         ForEach(store.developers) { app in
                             Button {
-                                store.open(.file(app.url))
+                                store.clickIcon(.file(app.url))
                             } label: {
                                 HStack(spacing: 10) {
                                     Image(nsImage: store.image(.file(app.url))).resizable().frame(

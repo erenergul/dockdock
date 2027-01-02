@@ -22,7 +22,8 @@ final class SystemDockTests: XCTestCase {
             XCTAssertEqual(try control.read(), DockPreferences())
             let id = UUID()
             try control.hide(id: id)
-            XCTAssertEqual(try control.read(), DockPreferences(autoHide: true, delay: 3600))
+            XCTAssertEqual(
+                try control.read(), DockPreferences(autoHide: true, delay: 3600, intoApplication: true))
             try control.hide(id: id)
             XCTAssertEqual(restarts(), 1)
             try control.restore(id: id)
@@ -45,7 +46,8 @@ final class SystemDockTests: XCTestCase {
             let next = UUID()
             try control.hide(id: next)
             try control.restore(id: id)
-            XCTAssertEqual(try control.read(), DockPreferences(autoHide: true, delay: 3600))
+            XCTAssertEqual(
+                try control.read(), DockPreferences(autoHide: true, delay: 3600, intoApplication: true))
             try control.restore(id: next)
             XCTAssertEqual(try control.read(), DockPreferences(autoHide: false, delay: 0.375))
             XCTAssertEqual(prefs.string(forKey: "orientation"), "left")
@@ -64,8 +66,32 @@ final class SystemDockTests: XCTestCase {
         }
     }
 
+    func testMinimizeDestinationIsScopedToHiddenDock() throws {
+        try check { control, _ in
+            let prefs = try XCTUnwrap(UserDefaults(suiteName: control.domain))
+            prefs.set(false, forKey: "minimize-to-application")
+            prefs.synchronize()
+            try control.hide(id: UUID())
+            XCTAssertEqual(try control.read().intoApplication, true)
+            try control.restore()
+            XCTAssertEqual(try control.read().intoApplication, false)
+        }
+    }
+
+    func testRecoveryOfEarlierBackupDoesNotTouchMinimizeDestination() throws {
+        try check { control, _ in
+            let prefs = try XCTUnwrap(UserDefaults(suiteName: control.domain))
+            prefs.set(true, forKey: "minimize-to-application")
+            prefs.synchronize()
+            let old = #"{"original":{"autoHide":false},"id":"11111111-2222-3333-4444-555555555555"}"#
+            try Data(old.utf8).write(to: control.directory.appending(path: "system-dock.json"))
+            try control.restore()
+            XCTAssertEqual(try control.read().intoApplication, true)
+        }
+    }
+
     func testLongerDelayIsPreserved() {
-        let original = DockPreferences(autoHide: true, delay: 9000)
+        let original = DockPreferences(autoHide: true, delay: 9000, intoApplication: true)
         XCTAssertEqual(original.hidden, original)
         XCTAssertEqual(original.restored(from: original.hidden), original)
     }

@@ -100,53 +100,90 @@ enum AppIconClick {
     static func toggle(_ app: NSRunningApplication, trace: () -> MinimizeTrace? = { nil }) -> Bool {
         guard !app.isTerminated else { return false }
         let pid = app.processIdentifier
-        let trusted = AXIsProcessTrusted()
-        if let window = minimized.removeValue(forKey: pid), trusted,
-            attribute(window, kAXMinimizedAttribute) as? Bool == true,
-            AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
-                == .success
-        {
-            if app.isHidden { app.unhide() }
+        if DesktopWindows.shared.restoreApp(app) { return true }
+        if app.isHidden {
+            app.unhide()
+            app.activate()
+            return true
+        }
+        if let window = minimized.removeValue(forKey: pid), AXIsProcessTrusted(), restore(window) {
             app.activate()
             AXUIElementPerformAction(window, kAXRaiseAction as CFString)
             return true
         }
-        guard app.isActive, !app.isHidden else { return false }
+        guard app.isActive || NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+            return false
+        }
         let effect = trace()
         guard lower(app) else { return false }
         effect?.play()
         return true
     }
 
+    static func restore(_ window: AXUIElement) -> Bool {
+        guard attribute(window, kAXMinimizedAttribute) as? Bool == true else { return false }
+        return AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+            == .success
+    }
+
+    static func minimize(_ window: AXUIElement) -> Bool {
+        AXUIElementSetMessagingTimeout(window, 0.2)
+        guard attribute(window, kAXMinimizedAttribute) as? Bool != true else { return false }
+        if let value = attribute(window, kAXMinimizeButtonAttribute),
+            CFGetTypeID(value) == AXUIElementGetTypeID()
+        {
+            let button = value as! AXUIElement
+            if attribute(button, kAXEnabledAttribute) as? Bool == false { return false }
+            if WindowAction.minimize.apply(window, frame: .zero) { return true }
+            return AXUIElementPerformAction(button, kAXPressAction as CFString) == .success
+        }
+        return WindowAction.minimize.apply(window, frame: .zero)
+    }
+
     static func lower(_ app: NSRunningApplication) -> Bool {
         let pid = app.processIdentifier
         if AXIsProcessTrusted() {
             let owner = AXUIElementCreateApplication(pid)
-            AXUIElementSetMessagingTimeout(owner, 0.15)
+            AXUIElementSetMessagingTimeout(owner, 0.18)
             if let value = attribute(owner, kAXFocusedWindowAttribute)
                 ?? attribute(owner, kAXMainWindowAttribute),
                 CFGetTypeID(value) == AXUIElementGetTypeID()
             {
                 let window = value as! AXUIElement
-                AXUIElementSetMessagingTimeout(window, 0.2)
-                if attribute(window, kAXMinimizedAttribute) as? Bool == true { return false }
-                if WindowAction.minimize.apply(window, frame: .zero) {
+                if minimize(window) {
                     minimized[pid] = window
+                    // Some welcome panels acknowledge AXMinimized but stay on screen.
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(480))
+                        guard let saved = minimized[pid], CFEqual(saved, window),
+                            !app.isTerminated, !app.isHidden, app.isActive,
+                            attribute(window, kAXMinimizedAttribute) as? Bool != true,
+                            let focused = attribute(owner, kAXFocusedWindowAttribute)
+                                ?? attribute(owner, kAXMainWindowAttribute),
+                            CFEqual(focused, window), DesktopWindows.visible()[pid] != nil
+                        else { return }
+                        minimized[pid] = nil
+                        _ = hide(app)
+                    }
                     return true
                 }
             }
         }
-        // Reopen an app with no visible window instead of hiding it (e.g. Finder).
-        guard NSScreen.screens.contains(where: { Obstruction.overlaps($0.frame, pid: pid) }) else {
-            return false
-        }
-        // Hide can complete asynchronously even if AppKit initially returns false.
-        // Consume this click so the launcher doesn't immediately reopen the app.
-        app.hide()
+        // Clicking a running app without visible windows should reopen it.
+        guard DesktopWindows.visible()[pid] != nil else { return false }
+        _ = hide(app)
         return true
     }
 
-    private static func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+    static func hide(_ app: NSRunningApplication) -> Bool {
+        if app.isHidden || app.hide() { return true }
+        guard AXIsProcessTrusted(), !app.isTerminated else { return false }
+        let owner = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(owner, 0.18)
+        return AXUIElementSetAttributeValue(owner, kAXHiddenAttribute as CFString, kCFBooleanTrue) == .success
+    }
+
+    static func attribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else { return nil }
         return value

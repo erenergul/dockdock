@@ -144,6 +144,8 @@ Codex, Antigravity ve Claude Code görevlerini takip et. Dönen halka çalışma
 
 Menü çubuğundaki **Kurulum rehberi** ile Dock konumunu, kart stilini ve kullanacağın özelliklerin izinlerini seç.
 
+DD simgesinin altındaki çizgiye tıklayarak masaüstünü göster. Tekrar tıkladığında pencerelerin geri gelir. Uygulamaları ve widget’ları sürükleyerek sırala veya **DD → Simgeleri sırala…** menüsünü aç.
+
 İki Dock üst üste geliyorsa **Ayarlar → macOS Dock’unu gizle** seçeneğini aç. DockDock, imleci ekran kenarına götürdüğünde sistem Dock’unun açılmasını bir saat geciktirir. Çıkınca önceki ayarların geri gelir.
 
 DockDock, SwiftUI ve AppKit ile geliştirilen açık kaynaklı bir macOS uygulamasıdır. Kaynaktan derlemek için macOS 14 veya üzeri ve Xcode 16 veya üzeri gerekir.
