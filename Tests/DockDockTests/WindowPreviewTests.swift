@@ -5,6 +5,19 @@ import XCTest
 @testable import DockDock
 
 final class WindowPreviewTests: XCTestCase {
+    @MainActor
+    func testWindowLabelsIdentifyDocumentsEvenInIconOnlyLayouts() {
+        func label(_ app: String, _ title: String) -> String {
+            WindowCard(id: 1, name: title, frame: .zero, image: nil).label(for: app)
+        }
+        XCTAssertEqual(label("Editor", " Plan.swift\n"), "Editor · Plan.swift")
+        XCTAssertNotEqual(label("Editor", "Plan.swift"), label("Editor", "Draft.swift"))
+        XCTAssertEqual(label("Editor", " Editor "), "Editor")
+        XCTAssertEqual(label("Editor", "  "), "Editor")
+        XCTAssertEqual(label("", "Document"), "Document")
+        XCTAssertFalse(label("", "").isEmpty)
+    }
+
     func testIndependentModesAndMigration() throws {
         var config = Configuration(first: Space(name: "A", symbol: "star", theme: .black))
         XCTAssertEqual(config.hoverMode, .off)

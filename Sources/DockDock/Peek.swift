@@ -38,6 +38,14 @@ struct WindowCard: Identifiable {
     let frame: CGRect
     let feed: WindowFeed
 
+    func label(for application: String) -> String {
+        let app = application.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if app.isEmpty { return title.isEmpty ? tr("Pencere", "Window", "Ventana") : title }
+        if title.isEmpty || title == app { return app }
+        return app + " · " + title
+    }
+
     @MainActor
     init(id: CGWindowID, name: String, frame: CGRect, image: CGImage?, source: SCWindow? = nil) {
         self.id = id
@@ -332,7 +340,9 @@ struct PeekCards: View {
                             }.padding(6).background(
                                 theme.ink.opacity(focused == card.id ? 0.23 : 0.09),
                                 in: RoundedRectangle(cornerRadius: 10))
-                        }.buttonStyle(.plain).onHover { focused = $0 ? card.id : nil }
+                        }.buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: card.label(for: app.localizedName ?? "")))
+                            .onHover { focused = $0 ? card.id : nil }
                             .contextMenu { WindowCommands(card: card, app: app, close: close) }
                     }
                 }

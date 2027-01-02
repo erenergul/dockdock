@@ -89,6 +89,7 @@ struct WindowList: View {
         let card: WindowCard
         var id: CGWindowID { card.id }
         var name: String { app.localizedName ?? "—" }
+        var label: String { card.label(for: app.localizedName ?? "") }
     }
     @ObservedObject var store: Store
     @State private var entries: [Entry] = []
@@ -348,10 +349,13 @@ struct WindowList: View {
                                         WindowCommands(card: item.card, app: item.app) { store.popover = nil }
                                     }
                                     .reportVisibleWindow(item.id)
-                                    .onContinuousHover { if case .active = $0 { selection = i } }
-                                    .help(
-                                        item.name
-                                            + (item.card.name.isEmpty ? "" : " · " + item.card.name))
+                                    .onContinuousHover {
+                                        if case .active = $0, selection != i { selection = i }
+                                    }
+                                    .accessibilityLabel(Text(verbatim: item.label))
+                                    .accessibilityValue(Text(verbatim: "\(i + 1) / \(entries.count)"))
+                                    .accessibilityAddTraits(i == selection ? .isSelected : [])
+                                    .help(item.label)
                             }
                         }
                     }.frame(height: height)

@@ -280,6 +280,7 @@ final class WindowFeed: ObservableObject {
 
 struct WindowThumbnail<Placeholder: View>: View {
     @ObservedObject var feed: WindowFeed
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var viewer = UUID()
     let mode: PreviewMode
     @ViewBuilder let placeholder: () -> Placeholder
@@ -294,7 +295,7 @@ struct WindowThumbnail<Placeholder: View>: View {
                 placeholder()
             }
         }
-        .animation(.easeOut(duration: 0.09), value: feed.image != nil)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.09), value: feed.image != nil)
         .overlay(alignment: .topTrailing) {
             if feed.playing && mode == .live {
                 Circle().fill(.mint).frame(width: 7, height: 7)
