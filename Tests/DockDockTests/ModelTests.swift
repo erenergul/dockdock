@@ -160,7 +160,8 @@ final class DockLayoutTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(side.size, 32)
         let preview = Metrics(model, limit: 900, preview: true)
         XCTAssertFalse(preview.vertical)
-        XCTAssertTrue(preview.extra.isEmpty)
+        XCTAssertEqual(preview.extra.count, 9)
+        XCTAssertTrue(preview.overflow.isEmpty)
     }
 }
 

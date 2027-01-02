@@ -144,7 +144,7 @@ Codex, Antigravity ve Claude Code görevlerini takip et. Dönen halka çalışma
 
 Menü çubuğundaki **Kurulum rehberi** ile Dock konumunu, kart stilini ve kullanacağın özelliklerin izinlerini seç.
 
-DD simgesinin altındaki çizgiye tıklayarak masaüstünü göster. Tekrar tıkladığında pencerelerin geri gelir. Uygulamaları ve widget’ları sürükleyerek sırala veya **DD → Simgeleri sırala…** menüsünü aç.
+DD simgesinin altındaki çizgiye tıklayarak masaüstünü göster. Tekrar tıkladığında pencerelerin geri gelir. Sabit simgeleri, açık uygulamaları ve widget’ları doğrudan Dock’ta veya **DD → Simgeleri sırala…** menüsünde birlikte sıralayabilirsin.
 
 İki Dock üst üste geliyorsa **Ayarlar → macOS Dock’unu gizle** seçeneğini aç. DockDock, imleci ekran kenarına götürdüğünde sistem Dock’unun açılmasını bir saat geciktirir. Çıkınca önceki ayarların geri gelir.
 

@@ -243,53 +243,7 @@ struct Editor: View {
     }
 
     private var pins: some View {
-        VStack(spacing: 0) {
-            Label(
-                tr("Simgeleri ve widget’ları üstteki Dock’ta sürükle. Uygulamaların sırasını aşağıdaki oklarla da değiştirebilirsin.",
-                   "Drag icons and widgets in the Dock above, or use the arrows below to reorder apps.",
-                   "Arrastra iconos y widgets en el Dock superior o usa las flechas para ordenar las apps."),
-                systemImage: "arrow.left.and.right")
-                .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-            Divider()
-            if space.pins.isEmpty {
-                ContentUnavailableView(
-                    tr("Henüz öğe yok", "No items yet", "Sin elementos"), systemImage: "square.stack",
-                    description: Text(
-                        tr(
-                            "Ekle menüsünü kullan veya dosyaları Dock’a sürükle.",
-                            "Use Add or drag files onto the dock.", "Usa Añadir o arrastra archivos al Dock.")
-                    ))
-            }
-            ForEach(Array(space.pins.enumerated()), id: \.element.id) { i, pin in
-                HStack(spacing: 12) {
-                    Image(nsImage: store.image(pin)).resizable().scaledToFit().frame(
-                        width: 32, height: 32)
-                    Text(pin.title).fontWeight(.medium).lineLimit(1).help(pin.url.absoluteString)
-                    Spacer()
-                    Button {
-                        store.config.active.move(pin.id, by: -1)
-                    } label: {
-                        Image(systemName: "chevron.up")
-                    }
-                    .disabled(i == 0).help(tr("Yukarı taşı", "Move up", "Subir"))
-                    Button {
-                        store.config.active.move(pin.id, by: 1)
-                    } label: {
-                        Image(systemName: "chevron.down")
-                    }
-                    .disabled(i == space.pins.count - 1).help(tr("Aşağı taşı", "Move down", "Bajar"))
-                    Divider().frame(height: 15)
-                    Button {
-                        store.config.active.remove(pin.id.uuidString)
-                    } label: {
-                        Image(systemName: "minus.circle")
-                    }
-                    .help(tr("Sabitlemeyi kaldır", "Unpin", "Desfijar"))
-                }.buttonStyle(.plain).padding(.horizontal, 14).frame(height: 49)
-                if i < space.pins.count - 1 { Divider().padding(.leading, 58) }
-            }
-        }.background(Color.panel, in: RoundedRectangle(cornerRadius: 14))
+        DockOrderList(store: store)
     }
 
     private var widgets: some View {

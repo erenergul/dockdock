@@ -181,6 +181,7 @@ struct Pin: Codable, Identifiable, Equatable {
     var url: URL
     var title: String
     var customIcon: URL?
+    var runningKey: String { "running:" + url.standardizedFileURL.path }
 
     static func web(_ text: String, title: String = "") -> Pin? {
         let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -221,23 +222,89 @@ struct Space: Codable, Identifiable, Equatable {
     var shortcutDigit: Int?
     var creations: [PersonalWidget]?
     var shelf: [URL]?
-    var keys: [String] {
+    var keys: [String] { layoutKeys.filter { !$0.hasPrefix("running:") } }
+
+    // Positions of unpinned apps survive relaunches but never create launchers on their own.
+    private var layoutKeys: [String] {
         let base = pins.map { $0.id.uuidString } + displayWidgets.map(\.rawValue)
         guard let order else { return base }
         let known = Set(base)
         var seen = Set<String>()
-        return (order + base).filter { known.contains($0) && seen.insert($0).inserted }
+        return (order + base).filter {
+            (known.contains($0) || $0.hasPrefix("running:")) && seen.insert($0).inserted
+        }
     }
 
-    mutating func place(_ key: String, at target: String) {
-        var result = keys
-        guard let from = result.firstIndex(of: key), let to = result.firstIndex(of: target), from != to
-        else { return }
-        result.insert(result.remove(at: from), at: to)
-        order = result
-        pins.sort {
-            result.firstIndex(of: $0.id.uuidString)! < result.firstIndex(of: $1.id.uuidString)!
+    func dockKeys(running: [Pin], developers: [DeveloperApp]) -> [String] {
+        guard !running.isEmpty else { return visibleKeys(for: developers) }
+        let visible = Set(visibleKeys(for: developers))
+        let live = Dictionary(
+            running.map { ($0.runningKey, $0.id.uuidString) }, uniquingKeysWith: { a, _ in a })
+        var result = layoutKeys.compactMap { visible.contains($0) ? $0 : live[$0] }
+        var included = Set(result)
+        for app in running where included.insert(app.id.uuidString).inserted {
+            result.append(app.id.uuidString)
         }
+        return result
+    }
+
+    // Keep the untouched tail implicit so launching apps alone never changes a workspace.
+    private func layout(through destination: String, running: [Pin]) -> [String] {
+        var result = layoutKeys
+        var known = Set(result)
+        guard !known.contains(destination) else { return result }
+        for app in running {
+            let key = app.runningKey
+            if known.insert(key).inserted { result.append(key) }
+            if key == destination { break }
+        }
+        return result
+    }
+
+    @discardableResult
+    mutating func place(_ key: String, at target: String, running: [Pin] = []) -> Bool {
+        guard key != target else { return false }
+        let permanent = Set(keys)
+        func stored(_ id: String) -> String? {
+            if permanent.contains(id) { return id }
+            return running.first { $0.id.uuidString == id }?.runningKey
+        }
+        guard let source = stored(key), let destination = stored(target) else { return false }
+        var result = layout(through: destination, running: running)
+        if !result.contains(source) { result.append(source) }
+        guard let from = result.firstIndex(of: source), let to = result.firstIndex(of: destination)
+        else { return false }
+        result.insert(result.remove(at: from), at: to)
+        setLayout(result)
+        return true
+    }
+
+    private mutating func setLayout(_ result: [String]) {
+        order = result
+        let positions = Dictionary(uniqueKeysWithValues: result.enumerated().map { ($0.element, $0.offset) })
+        pins.sort { positions[$0.id.uuidString, default: .max] < positions[$1.id.uuidString, default: .max] }
+    }
+
+    mutating func pinRunning(_ pin: Pin, running: [Pin]) {
+        guard pin.isApp, pin.safeToOpen, running.contains(pin),
+            !pins.contains(where: { $0.id == pin.id || $0.url.standardized == pin.url.standardized })
+        else { return }
+        var layout = layout(through: pin.runningKey, running: running)
+        guard let index = layout.firstIndex(of: pin.runningKey) else { return }
+        layout[index] = pin.id.uuidString
+        pins.append(pin)
+        setLayout(layout)
+    }
+
+    mutating func unpin(_ pin: Pin, keepPosition: Bool) {
+        if keepPosition && pin.isApp {
+            var layout = layoutKeys.filter { $0 != pin.runningKey }
+            if let i = layout.firstIndex(of: pin.id.uuidString) {
+                layout[i] = pin.runningKey
+                order = layout
+            }
+        }
+        remove(pin.id.uuidString)
     }
 
     mutating func remove(_ key: String) {
@@ -277,7 +344,13 @@ struct Space: Codable, Identifiable, Equatable {
         guard pin.safeToOpen, !pins.contains(where: { $0.url.standardized == pin.url.standardized })
         else { return }
         if order != nil {
-            var updated = keys
+            var updated = layoutKeys
+            if pin.isApp, let index = updated.firstIndex(of: pin.runningKey) {
+                updated[index] = pin.id.uuidString
+                pins.append(pin)
+                setLayout(updated)
+                return
+            }
             updated.insert(
                 pin.id.uuidString,
                 at: updated.firstIndex(where: { Widget(rawValue: $0) != nil }) ?? updated.count)
@@ -291,7 +364,7 @@ struct Space: Codable, Identifiable, Equatable {
             pins.indices.contains(index + offset)
         else { return }
         let other = pins[index + offset].id.uuidString
-        var layout = keys
+        var layout = layoutKeys
         if let a = layout.firstIndex(of: id.uuidString), let b = layout.firstIndex(of: other) {
             layout.swapAt(a, b)
             order = layout

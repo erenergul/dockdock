@@ -354,9 +354,40 @@ final class Store: ObservableObject {
         if running != items { running = items }
     }
 
+    struct DockItems {
+        let keys: [String]
+        let running: [Pin]
+    }
+
+    var dockItems: DockItems {
+        let live = additional
+        let keys = config.active.dockKeys(running: live, developers: developers)
+        let apps = Dictionary(uniqueKeysWithValues: live.map { ($0.id.uuidString, $0) })
+        return DockItems(keys: keys, running: keys.compactMap { apps[$0] })
+    }
+
+    @discardableResult
+    func arrange(_ source: String, at destination: String) -> Bool {
+        let items = dockItems
+        guard items.keys.contains(source), items.keys.contains(destination) else { return false }
+        return config.active.place(source, at: destination, running: items.running)
+    }
+
+    func pinRunning(_ pin: Pin) {
+        let live = dockItems.running
+        config.active.pinRunning(pin, running: live)
+    }
+
+    func unpin(_ pin: Pin) {
+        let keepPosition =
+            config.showRunning
+            && running.contains { $0.runningKey == pin.runningKey }
+        config.active.unpin(pin, keepPosition: keepPosition)
+    }
+
     var additional: [Pin] {
         guard config.showRunning else { return [] }
-        let pinned = Set(config.active.pins.map(\.url))
+        let pinned = Set(config.active.pins.filter(\.isApp).map(\.runningKey))
         let represented = Set(
             developers.compactMap { app -> URL? in
                 guard let widget = app.assistantWidget, config.active.widgets.contains(widget) else {
@@ -364,7 +395,9 @@ final class Store: ObservableObject {
                 }
                 return app.url
             })
-        return running.filter { !pinned.contains($0.url) && !represented.contains($0.url) }
+        return running.filter {
+            !pinned.contains($0.runningKey) && !represented.contains($0.url)
+        }
     }
 
     func open(_ pin: Pin) {

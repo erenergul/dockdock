@@ -256,7 +256,9 @@ extension Store {
     func navigationMenu(target: AnyObject, action: Selector) -> NSMenu {
         let menu = NSMenu()
         let space = config.active
-        let pins = Dictionary(uniqueKeysWithValues: space.pins.map { ($0.id.uuidString, $0) })
+        let items = dockItems
+        let pins = Dictionary(
+            uniqueKeysWithValues: (space.pins + items.running).map { ($0.id.uuidString, $0) })
         func add(_ key: String, _ title: String, _ icon: NSImage?) {
             let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
             item.representedObject = key
@@ -269,7 +271,7 @@ extension Store {
         func divide() {
             if menu.numberOfItems > 0 { menu.addItem(.separator()) }
         }
-        for key in space.visibleKeys(for: developers) {
+        for key in items.keys {
             if let pin = pins[key] {
                 add(key, pin.title, image(pin))
             } else if let widget = Widget(rawValue: key) {
@@ -280,11 +282,6 @@ extension Store {
                         systemSymbolName: custom?.kind.symbol ?? widget.symbol, accessibilityDescription: nil)
                 )
             }
-        }
-        let unpinned = additional
-        if !unpinned.isEmpty {
-            divide()
-            for app in unpinned { add(app.id.uuidString, app.title, image(app)) }
         }
         if space.showTrash != false {
             divide()

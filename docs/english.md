@@ -142,7 +142,7 @@ On displays without a notch, open the same tools from the menu bar.
 
 ## Build
 
-Click the bar under the DD icon to minimize visible windows. Click again to restore the ones it moved. Drag icons and widgets in the Dock or choose **DD → Reorder icons…** to change the order of pinned apps.
+Click the bar under the DD icon to minimize visible windows. Click again to restore the ones it moved. Drag pinned icons, running apps and widgets into one order in the Dock or under **DD → Reorder icons…**. Unpinned apps disappear when closed and return to their workspace position when reopened. The list also includes apps in **+N**.
 
 If both Docks appear at the same edge, turn on **Settings → Hide the macOS Dock**. This optional setting enables auto-hide and delays the system Dock’s response to the pointer by at least an hour. Windows minimize into their macOS application icons. The Dock restarts briefly when the change takes effect. Turn the setting off or quit DockDock to restore your previous preferences. Press **⌥⌘D** to toggle the system Dock manually.
 

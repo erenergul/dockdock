@@ -19,17 +19,20 @@ struct Metrics {
         let space = store.config.active
         let upright = !preview && store.config.edge != .bottom
         vertical = upright
-        let apps = preview ? [] : store.additional
-        let count = store.config.compactRunning == false ? apps.count : min(4, apps.count)
-        extra = Array(apps.prefix(count))
-        overflow = Array(apps.dropFirst(count))
-        let live = count + (apps.count > count ? 1 : 0)
+        let items = store.dockItems
+        let count =
+            preview || store.config.compactRunning == false
+            ? items.running.count : min(4, items.running.count)
+        extra = Array(items.running.prefix(count))
+        overflow = Array(items.running.dropFirst(count))
+        let folded = Set(overflow.map { $0.id.uuidString })
+        keys = items.keys.filter { !folded.contains($0) }
+        let more = folded.isEmpty ? 0 : 1
         let trash = space.showTrash == false ? 0 : 1
-        let dividers = 1 + (live == 0 ? 0 : 1) + trash
-        keys = space.visibleKeys(for: store.developers)
+        let dividers = 1 + trash
         let tileUnits = keys.compactMap(Widget.init(rawValue:)).reduce(0.0) { $0 + (upright ? 1 : $1.ratio) }
-        let units = Double(1 + space.pins.count + live + trash) + tileUnits
-        let gaps = keys.count + live + trash + dividers
+        let units = Double(1 + space.pins.count + count + more + trash) + tileUnits
+        let gaps = keys.count + more + trash + dividers
         padding = preview ? 6 : 9
         gap = preview ? 3 : 4
         let fixed = Double(gaps) * gap + Double(dividers) * 10 + 2 * padding
@@ -111,10 +114,10 @@ struct Launcher: View {
             }
             if pinned {
                 Button(tr("Sabitlemeyi kaldır", "Unpin", "Desfijar")) {
-                    store.config.active.remove(pin.id.uuidString)
+                    store.unpin(pin)
                 }
             } else {
-                Button(tr("Sabitle", "Pin", "Fijar")) { store.config.active.add(pin) }
+                Button(tr("Sabitle", "Pin", "Fijar")) { store.pinRunning(pin) }
             }
             if active,
                 let app = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL == pin.url }
@@ -199,7 +202,7 @@ struct DockBar: View {
         let m = Metrics(store, limit: limit, preview: preview)
         let frame = m.frame(limit: limit)
         let lens = Lens(
-            slots: m.keys + ["separator"] + m.extra.map { $0.id.uuidString }, over: hover,
+            slots: m.keys, over: hover,
             fraction: fraction,
             maximum: reduceMotion || !store.config.magnify
                 ? 1 : min(store.config.zoom ?? 1.28, 1 + (m.padding * 2 + 2) / Double(m.size)),
@@ -239,26 +242,13 @@ struct DockBar: View {
                             return false
                         }
                         let source = String(text.dropFirst(prefix.count))
-                        guard space.keys.contains(source) else { return false }
-                        withAnimation(.snappy) { store.config.active.place(source, at: key) }
-                        return true
+                        return withAnimation(.snappy) { store.arrange(source, at: key) }
                     } isTargeted: { flag in
                         if flag { target = key } else if target == key { target = nil }
                     }
                     .onContinuousHover { phase in
                         if Widget(rawValue: key) == nil { track(phase, key: key, metrics: m) }
                     }
-            }
-            if !m.extra.isEmpty {
-                separator(m)
-                ForEach(m.extra) { pin in
-                    Launcher(
-                        store: store, pin: pin, size: m.size, pinned: false,
-                        zoom: lens.scale(pin.id.uuidString),
-                        preview: preview
-                    )
-                    .onContinuousHover { track($0, key: pin.id.uuidString, metrics: m) }
-                }
             }
             if !m.overflow.isEmpty {
                 Menu {
@@ -395,6 +385,10 @@ struct DockBar: View {
         } else if let pin = space.pins.first(where: { $0.id.uuidString == key }) {
             Launcher(
                 store: store, pin: pin, size: m.size, pinned: true, zoom: lens.scale(key),
+                preview: preview)
+        } else if let pin = m.extra.first(where: { $0.id.uuidString == key }) {
+            Launcher(
+                store: store, pin: pin, size: m.size, pinned: false, zoom: lens.scale(key),
                 preview: preview)
         }
     }
