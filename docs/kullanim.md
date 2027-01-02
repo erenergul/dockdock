@@ -19,7 +19,7 @@
 
 ## Kurulum ve güncellemeler
 
-İlk açılışta Dock konumunu ve kart stilini seç. Yalnız ihtiyacın olan izinleri aç. Menü çubuğundan **Kurulum rehberi…** ile aynı adımlara dönebilirsin. Erişilebilirlik iznini macOS’ta sen onaylarsın. **Ayarlar → Güncellemeleri otomatik denetle** ile yeni sürümleri takip edebilirsin. Yerel derlemeler GitHub’ı günde bir kez kontrol eder ve kurulum seçimini sana bırakır. Sparkle içeren dağıtım paketlerinde güncellemeler uygulama içinden kurulur.
+İlk açılışta Dock konumunu ve kart stilini seç. Yalnız ihtiyacın olan izinleri aç. Menü çubuğundan **Kurulum rehberi…** ile aynı adımlara dönebilirsin. Pencere yönetimi için macOS’ta **Gizlilik ve Güvenlik** bölümündeki erişim iznini onayla. macOS 27.0’da bu bölüm **Aygıt Denetimi ve Veri Erişimi** adını taşır. Anahtar açıkken uygulama izin alamıyorsa **Yeniden denetle** ile kontrol et. Eski imza kaydı kalmışsa listeden yalnızca DockDock’u kaldır, **Finder’da göster** ile çalışan kopyayı bulup yeniden ekle. **Ayarlar → Güncellemeleri otomatik denetle** ile yeni sürümleri takip edebilirsin. Yerel derlemeler GitHub’ı günde bir kez kontrol eder ve kurulum seçimini sana bırakır. Sparkle içeren dağıtım paketlerinde güncellemeler uygulama içinden kurulur.
 
 ## Tema atölyesi
 

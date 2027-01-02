@@ -326,6 +326,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                             showWelcome()
                             guard let window = welcome else { throw PreviewFailure.render }
                             try await save(window, "next-welcome")
+                            window.contentView = NSHostingView(
+                                rootView: Welcome(store: store, close: {}, initialPage: 1))
+                            try await save(window, "next-permissions")
                             window.close()
                             store.page = 3
                             try await save(settings, "next-settings")

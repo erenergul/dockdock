@@ -5,8 +5,23 @@ import SwiftUI
 struct Welcome: View {
     @ObservedObject var store: Store
     let close: () -> Void
-    @State private var page = 0
+    init(store: Store, close: @escaping () -> Void, initialPage: Int = 0) {
+        self.store = store
+        self.close = close
+        _page = State(initialValue: (0...2).contains(initialPage) ? initialPage : 0)
+    }
+    @State private var page: Int
     @State private var grants: [Bool] = []
+    @State private var checkingWindows = false
+    @State private var lastCheck: Date?
+    private var accessPane: String {
+        if #available(macOS 27, *) {
+            return tr(
+                "Aygıt Denetimi ve Veri Erişimi", "Device Control and Data Access",
+                "Control del dispositivo y acceso a datos")
+        }
+        return tr("Erişilebilirlik", "Accessibility", "Accesibilidad")
+    }
     private var names: [String] {
         [
             tr("Canlı önizlemeler", "Live previews", "Vistas en directo"),
@@ -30,7 +45,10 @@ struct Welcome: View {
                 return
             }
         case 1:
-            if AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) {
+            checkingWindows = true
+            if AXIsProcessTrustedWithOptions(
+                [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+            {
                 refresh()
                 return
             }
@@ -117,12 +135,40 @@ struct Welcome: View {
                                 ) { allow(i) }.disabled(grants[i])
                             }
                         }
-                        Text(
-                            tr(
-                                "macOS yeniden açmanı isterse onaydan sonra DockDock’u yeniden başlat.",
-                                "If prompted, reopen DockDock after granting access.",
-                                "Si se solicita, vuelve a abrir DockDock.")
-                        ).font(.caption).foregroundStyle(.secondary)
+                        if grants.indices.contains(1), !grants[1] {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(accessPane).font(.caption.bold()).foregroundStyle(.cyan)
+                                Text(
+                                    tr(
+                                        "Anahtar açıkken erişim yoksa kayıt eski bir sürüme ait olabilir. Listeden yalnızca DockDock’u kaldırıp çalışan kopyayı yeniden ekle.",
+                                        "If access is missing despite an enabled switch, the entry may be stale. Remove only DockDock and add this running copy again.",
+                                        "Si el permiso sigue inactivo, elimina solo DockDock de la lista y vuelve a añadir esta copia."
+                                    )
+                                ).font(.caption).foregroundStyle(.secondary).fixedSize(
+                                    horizontal: false, vertical: true)
+                                HStack {
+                                    Button(tr("Finder’da göster", "Show in Finder", "Ver en Finder")) {
+                                        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]
+                                        )
+                                    }
+                                    Spacer()
+                                    if let lastCheck {
+                                        Text(lastCheck, style: .time).font(.caption).foregroundStyle(
+                                            .secondary)
+                                    }
+                                    Button(tr("Yeniden denetle", "Check again", "Volver a comprobar")) {
+                                        refresh()
+                                        lastCheck = .now
+                                    }
+                                }.controlSize(.small)
+                            }
+                        } else {
+                            Text(
+                                tr(
+                                    "macOS isterse DockDock’u yeniden aç.", "Reopen DockDock if prompted.",
+                                    "Vuelve a abrir DockDock si se solicita.")
+                            ).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 16) {
@@ -161,5 +207,19 @@ struct Welcome: View {
         ).environment(\.colorScheme, .dark).preferredColorScheme(.dark).onAppear { refresh() }.onReceive(
             NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
         ) { _ in refresh() }
+        .onChange(of: page) { _, step in if step == 1 { refresh() } else { checkingWindows = false } }
+        .task(id: checkingWindows) {
+            guard checkingWindows else { return }
+            // Settings may stay frontmost after the system authorization sheet closes.
+            for _ in 0..<45 {
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                guard page == 1, grants.indices.contains(1), !grants[1] else { break }
+                if AXIsProcessTrusted() {
+                    refresh()
+                    break
+                }
+            }
+            checkingWindows = false
+        }
     }
 }

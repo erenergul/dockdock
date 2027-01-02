@@ -169,6 +169,9 @@ struct RecoveryPanel: View {
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) {
                 _ in refresh()
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) {
+                _ in refresh()
+            }
             .alert(
                 tr("Ayarlar değiştirilsin mi?", "Replace settings?", "¿Reemplazar ajustes?"),
                 isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
