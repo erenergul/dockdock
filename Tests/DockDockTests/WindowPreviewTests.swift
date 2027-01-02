@@ -66,6 +66,44 @@ final class WindowPreviewTests: XCTestCase {
         }
     }
 
+    func testFrameCopyPreservesColorStrideAndLifetime() async throws {
+        var pixelBuffer: CVPixelBuffer?
+        let properties = [kCVPixelBufferBytesPerRowAlignmentKey: 64] as CFDictionary
+        XCTAssertEqual(
+            CVPixelBufferCreate(nil, 7, 3, kCVPixelFormatType_32BGRA, properties, &pixelBuffer),
+            kCVReturnSuccess)
+        let buffer = try XCTUnwrap(pixelBuffer)
+        let stride = CVPixelBufferGetBytesPerRow(buffer)
+        XCTAssertGreaterThan(stride, 7 * 4)
+        func fill(_ color: UInt32) throws {
+            XCTAssertEqual(CVPixelBufferLockBaseAddress(buffer, []), kCVReturnSuccess)
+            defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+            let address = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer))
+            memset(address, 0, stride * 3)
+            address.storeBytes(of: color, toByteOffset: stride * 2 + 6 * 4, as: UInt32.self)
+        }
+        try fill(0x8040_2010)
+        let output = PreviewFrames()
+        output.receive(.complete, buffer: buffer)
+        // ScreenCaptureKit can reuse the buffer before the thumbnail reads it.
+        try fill(0xFF00_0000)
+        output.finish()
+        var frames = output.frames.makeAsyncIterator()
+        guard let next = await frames.next(), let image = next else {
+            return XCTFail("Missing BGRA frame")
+        }
+        XCTAssertEqual(image.width, 7)
+        XCTAssertEqual(image.height, 3)
+        XCTAssertEqual(image.bytesPerRow, stride)
+        XCTAssertEqual(image.alphaInfo, .premultipliedFirst)
+        XCTAssertTrue(image.bitmapInfo.contains(.byteOrder32Little))
+        let data = try XCTUnwrap(image.dataProvider?.data)
+        let bytes = try XCTUnwrap(CFDataGetBytePtr(data))
+        let offset = stride * 2 + 6 * 4
+        XCTAssertGreaterThanOrEqual(CFDataGetLength(data), offset + 4)
+        XCTAssertEqual((0..<4).map { bytes[offset + $0] }, [0x10, 0x20, 0x40, 0x80])
+    }
+
     func testLatestFrameWinsAndBlankClears() async throws {
         let output = PreviewFrames()
         for width in [80, 112] {
@@ -161,6 +199,44 @@ final class WindowPreviewTests: XCTestCase {
         preview.contentView = nil
         for _ in 0..<20 where feed.playing { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertFalse(feed.playing)
+        XCTAssertNil(feed.image)
+    }
+
+    @MainActor
+    func testStillCaptureAfterScrollingBeyondFirstTwelveEntries() async throws {
+        guard #available(macOS 14.4, *),
+            ProcessInfo.processInfo.environment["DOCKDOCK_TEST_CAPTURE"] == "1",
+            CGPreflightScreenCaptureAccess()
+        else { throw XCTSkip("Optional preview test needs existing capture permission") }
+        _ = NSApplication.shared
+        let panel = NSPanel(
+            contentRect: CGRect(x: 50, y: 50, width: 240, height: 150),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.backgroundColor = .blue
+        panel.level = .normal
+        panel.orderFrontRegardless()
+        defer { panel.orderOut(nil) }
+        try await Task.sleep(for: .milliseconds(180))
+        let content = try await SCShareableContent.currentProcess
+        let id = CGWindowID(panel.windowNumber)
+        let source = try XCTUnwrap(content.windows.first { $0.windowID == id })
+        let entries = (0...12).map { index in
+            WindowList.Entry(
+                app: .current,
+                card: WindowCard(
+                    id: id + CGWindowID(12 - index), name: "Demo", frame: source.frame, image: nil))
+        }
+        let matched = WindowList.matchSources(entries, windows: [source])
+        XCTAssertTrue(matched.prefix(12).allSatisfy { $0.card.feed.source == nil })
+        let feed = try XCTUnwrap(matched.last?.card.feed)
+        XCTAssertEqual(feed.source?.windowID, id)
+        XCTAssertNil(feed.image)
+        let viewer = UUID()
+        feed.attach(viewer, mode: .still)
+        for _ in 0..<40 where feed.image == nil { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertNotNil(feed.image)
+        XCTAssertFalse(feed.playing)
+        feed.detach(viewer)
         XCTAssertNil(feed.image)
     }
 

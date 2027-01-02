@@ -1,4 +1,4 @@
-import CoreImage
+import CoreVideo
 import ScreenCaptureKit
 import SwiftUI
 
@@ -83,7 +83,30 @@ enum PreviewCapture {
 }
 
 final class PreviewFrames: NSObject, SCStreamOutput, SCStreamDelegate {
-    private static let context = CIContext(options: [.cacheIntermediates: false])
+    // Capture already produces BGRA. Copy its rows once on the capture queue
+    // so SwiftUI never holds a reusable ScreenCaptureKit surface.
+    private static func copyFrame(_ buffer: CVPixelBuffer) -> CGImage? {
+        guard CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_32BGRA,
+            CVPixelBufferLockBaseAddress(buffer, .readOnly) == kCVReturnSuccess
+        else { return nil }
+        defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+        let stride = CVPixelBufferGetBytesPerRow(buffer)
+        let height = CVPixelBufferGetHeight(buffer)
+        guard let base = CVPixelBufferGetBaseAddress(buffer),
+            let data = CFDataCreate(nil, base.assumingMemoryBound(to: UInt8.self), stride * height),
+            let provider = CGDataProvider(data: data)
+        else { return nil }
+        let colorSpace =
+            CVImageBufferGetColorSpace(buffer)?.takeUnretainedValue() ?? CGColorSpaceCreateDeviceRGB()
+        return CGImage(
+            width: CVPixelBufferGetWidth(buffer), height: height, bitsPerComponent: 8, bitsPerPixel: 32,
+            bytesPerRow: stride, space: colorSpace,
+            bitmapInfo: [
+                .byteOrder32Little, CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedFirst.rawValue),
+            ],
+            provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
     private let pipe = AsyncStream<CGImage?>.makeStream(bufferingPolicy: .bufferingNewest(1))
     var frames: AsyncStream<CGImage?> { pipe.stream }
 
@@ -106,12 +129,7 @@ final class PreviewFrames: NSObject, SCStreamOutput, SCStreamDelegate {
         switch status {
         case .complete:
             guard let buffer else { return }
-            // Render on the capture queue so the UI never holds a ScreenCaptureKit surface.
-            let image = CIImage(cvPixelBuffer: buffer)
-            if let rendered = Self.context.createCGImage(
-                image, from: image.extent, format: .BGRA8,
-                colorSpace: CGColorSpaceCreateDeviceRGB(), deferred: false)
-            {
+            if let rendered = Self.copyFrame(buffer) {
                 pipe.continuation.yield(rendered)
             }
         case .idle, .started: break
@@ -120,8 +138,12 @@ final class PreviewFrames: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
-    @MainActor
-    func play(_ filter: SCContentFilter, frame: CGRect, update: @escaping (CGImage?) -> Void) async throws {
+    // Stream construction can take tens of milliseconds. Keep it off the
+    // main actor while the hover panel is laying out and animating in.
+    func play(
+        _ filter: SCContentFilter, frame: CGRect, update: @escaping @MainActor (CGImage?) -> Void
+    ) async throws {
+        try Task.checkCancellation()
         let stream = SCStream(
             filter: filter, configuration: PreviewCapture.settings(for: frame, live: true),
             delegate: self)
@@ -133,6 +155,7 @@ final class PreviewFrames: NSObject, SCStreamOutput, SCStreamDelegate {
             try? stream.removeStreamOutput(self, type: .screen)
             stream.stopCapture(completionHandler: nil)
         }
+        try Task.checkCancellation()
         try await stream.startCapture()
         try Task.checkCancellation()
         // A stream can start successfully but deliver no frames when several
@@ -152,10 +175,10 @@ final class PreviewFrames: NSObject, SCStreamOutput, SCStreamDelegate {
         for await image in frames {
             startup.cancel()
             try Task.checkCancellation()
-            update(image)
+            await update(image)
         }
         try Task.checkCancellation()
-        update(nil)
+        await update(nil)
     }
 }
 
@@ -206,7 +229,7 @@ final class WindowFeed: ObservableObject {
             return
         }
         if requested == .still && image != nil { return }
-        task = Task { [weak self] in
+        task = Task(priority: .userInitiated) { [weak self] in
             guard !Task.isCancelled else { return }
             let filter = SCContentFilter(desktopIndependentWindow: source)
             if requested == .live {
@@ -240,9 +263,12 @@ final class WindowFeed: ObservableObject {
         let allowed = mode != .off && feeds.contains { $0.source != nil } && CGPreflightScreenCaptureAccess()
         for feed in feeds { feed.setMode(mode, access: allowed) }
         do {
-            // The entrance animation can run while the first frame arrives.
+            // When lookup used the entire delay, give the feeds a chance to
+            // start before SwiftUI synchronously measures the hover panel.
             if ContinuousClock.now < reveal {
                 try await Task.sleep(until: reveal, clock: .continuous)
+            } else if allowed {
+                await Task.yield()
             }
             try Task.checkCancellation()
         } catch {

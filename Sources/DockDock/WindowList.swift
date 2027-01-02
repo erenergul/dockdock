@@ -181,24 +181,27 @@ struct WindowList: View {
             return
         }
         guard !Task.isCancelled else { return }
-        let indices = captureMode == .still ? entries.indices.prefix(12) : entries.indices
-        var updated = entries
-        for index in indices {
-            let item = entries[index]
-            guard
-                let window = content.windows.first(where: {
-                    $0.windowID == item.id
-                        && $0.owningApplication?.processID == item.app.processIdentifier
-                        && $0.isOnScreen && $0.windowLayer == 0
-                })
-            else { continue }
+        let updated = Self.matchSources(entries, windows: content.windows)
+        if !updated.contains(where: { $0.card.feed.source != nil }) { previewProblem = .unavailable }
+        entries = updated
+    }
+
+    // Match metadata for the whole list, including items reached by scrolling.
+    // Only visible thumbnails (or the selected one) start capturing pixels.
+    @MainActor static func matchSources(_ entries: [Entry], windows: [SCWindow]) -> [Entry] {
+        var sources: [CGWindowID: SCWindow] = [:]
+        for window in windows where window.isOnScreen && window.windowLayer == 0 {
+            sources[window.windowID] = window
+        }
+        return entries.map { item in
+            guard let window = sources[item.id],
+                window.owningApplication?.processID == item.app.processIdentifier
+            else { return item }
             let card = WindowCard(
                 id: item.id, name: window.title ?? item.card.name, frame: window.frame,
                 image: nil, source: window)
-            updated[index] = Entry(app: item.app, card: card)
+            return Entry(app: item.app, card: card)
         }
-        if !updated.contains(where: { $0.card.feed.source != nil }) { previewProblem = .unavailable }
-        entries = updated
     }
 
     private var captureMode: PreviewMode {
