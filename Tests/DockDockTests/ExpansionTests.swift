@@ -8,8 +8,8 @@ final class ExpansionTests: XCTestCase {
     func testToolsAndThemeFilesRemainPortable() throws {
         var c = config
         c.active.widgets = Widget.allCases
-        XCTAssertEqual(c.active.widgets.count, 42)
-        XCTAssertEqual(Set(c.active.widgets.map(\.rawValue)).count, 42)
+        XCTAssertEqual(c.active.widgets.count, 50)
+        XCTAssertEqual(Set(c.active.widgets.map(\.rawValue)).count, 50)
         c.active.customFinish = ThemeFinish()
         c.voiceShortcut = true
         XCTAssertEqual(try Configuration.load(JSONEncoder().encode(c)), c)

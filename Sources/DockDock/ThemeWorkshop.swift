@@ -125,6 +125,7 @@ struct ThemeWorkshop: View {
 
 struct DynamicSurface: View {
     @State private var hue = 0.57
+    @Environment(\.scenePhase) private var phase
     private func update() {
         guard let screen = NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen) else {
             return
@@ -167,6 +168,11 @@ struct DynamicSurface: View {
                 ], startPoint: .topLeading, endPoint: .bottomTrailing
             )
             .onChange(of: tick.date, initial: true) { update() }
+            .onChange(of: phase) { _, value in if value == .active { update() } }
+            .onReceive(
+                NSWorkspace.shared.notificationCenter.publisher(
+                    for: NSWorkspace.activeSpaceDidChangeNotification)
+            ) { _ in update() }
         }
     }
 }

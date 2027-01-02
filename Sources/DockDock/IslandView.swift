@@ -27,6 +27,7 @@ struct IslandSettings: View {
                         "Show live tasks and music below the notch", "Mostrar tareas y música bajo la muesca"),
                     isOn: $store.config.islandLive.defaultTrue)
                 IslandOrder(store: store)
+                SignalOptions()
                 Text(
                     tr(
                         "Çentiğe tıkla veya üzerine dosya bırak. Çentiksiz ekranda menü çubuğundaki DockDock simgesini kullan.",
@@ -135,6 +136,10 @@ struct IslandSurface: View {
                 if state.mode.voiceActive {
                     IslandTaskGlass(shape: shape, tint: .cyan, trailingTint: Color(hex: 0xa974ff))
                         .frame(width: size.width, height: size.height).allowsHitTesting(false)
+                } else if state.mode == .signal, let item = state.signal {
+                    IslandTaskGlass(shape: shape, tint: item.tint, trailingTint: item.tint).frame(
+                        width: size.width, height: size.height
+                    ).allowsHitTesting(false)
                 } else if let task = columns.first {
                     IslandTaskGlass(
                         shape: shape, tint: task.outcome?.tint ?? task.agent.accent,
@@ -149,6 +154,15 @@ struct IslandSurface: View {
                     DokiView(doki: store.doki, layout: layout)
                         .frame(width: size.width, height: size.height, alignment: .top)
                         .transition(.opacity.combined(with: .offset(y: reduced ? 0 : -8)))
+                } else if state.mode == .signal, let item = state.signal {
+                    Button {
+                        if let target = item.target { store.showCard?(target) } else { state.open?(nil) }
+                    } label: {
+                        SignalStrip(item: item, layout: layout).frame(
+                            width: size.width, height: size.height, alignment: .top
+                        ).contentShape(Rectangle())
+                    }
+                    .transition(.opacity.combined(with: .offset(y: reduced ? 0 : -6)))
                 } else if !state.mode.expanded {
                     VStack(spacing: 0) {
                         if split {
@@ -216,7 +230,7 @@ struct IslandSurface: View {
                                 }
                             }.id(state.page).transition(.opacity).padding(.horizontal, 26)
                                 .frame(height: 264)
-                        case .idle, .compact, .live, .voice: EmptyView()
+                        case .idle, .compact, .live, .voice, .signal: EmptyView()
                         }
                     }
                     .frame(width: full.width, height: full.height, alignment: .top)

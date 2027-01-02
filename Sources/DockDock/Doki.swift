@@ -70,6 +70,14 @@ enum DokiPhase: Equatable {
     private var timer: Task<Void, Never>?
     private var epoch = UUID()
     private var boundary = SpeechBoundary()
+    @Published private(set) var routines = [DokiRoutine]()
+    @Published private(set) var turnCount = 0
+    @Published private(set) var voiceApproval = false
+    private var conversation = DokiConversation()
+    private var expiry: Task<Void, Never>?
+    private var choosing = false
+    private var decisionText = ""
+    private var originalText = ""
     private var heardWake = false
     private var prefixInStream = false
     private var retryCount = 0
@@ -112,7 +120,7 @@ enum DokiPhase: Equatable {
     private func updateIndicator() {
         let active = phase == .standby && voice.listening
         if waiting != active { waiting = active }
-        indicator?(waiting, phase == .listening)
+        indicator?(waiting, phase == .listening || (choosing && voice.listening))
     }
 
     init(store: Store, preferences: UserDefaults = .standard) {
@@ -121,6 +129,13 @@ enum DokiPhase: Equatable {
         doubleOption = preferences.object(forKey: "doki.doubleOption") as? Bool ?? true
         readResults = preferences.bool(forKey: "doki.speak")
         wakeEnabled = preferences.bool(forKey: "doki.wake")
+        if let data = preferences.data(forKey: "doki.routines"), data.count < 500000,
+            let items = try? JSONDecoder().decode([DokiRoutine].self, from: data)
+        {
+            routines = Array(items.prefix(24))
+        }
+        voice.requireFinal = { [weak self] in self?.choosing == true }
+        voice.keepWaiting = { [weak self] in self?.phase == .standby && self?.wakeEnabled == true }
         voice.partial = { [weak self] in self?.receive($0) }
         voice.ended = { [weak self] in self?.endSpeech($0) }
         voice.stoppedCapturing = { [weak self] in
@@ -142,7 +157,12 @@ enum DokiPhase: Equatable {
         guard value != suspended else { return }
         suspended = value
         updateWatcher()
-        if value { cancel() } else { rearm() }
+        if value {
+            clearMemory()
+            cancel()
+        } else {
+            rearm()
+        }
     }
     func manualPanel(_ store: Store, visible: Bool) {
         let id = ObjectIdentifier(store)
@@ -174,6 +194,10 @@ enum DokiPhase: Equatable {
         transcript = ""
         result = ""
         pending = nil
+        choosing = false
+        voiceApproval = false
+        decisionText = ""
+        originalText = ""
         steps = []
         boundary = SpeechBoundary()
         levels = Array(repeating: 0, count: 36)
@@ -247,6 +271,10 @@ enum DokiPhase: Equatable {
         levels = Array(levels.dropFirst()) + [amplitude]
     }
     private func receive(_ words: String) {
+        if choosing {
+            decisionText = words
+            return
+        }
         if phase == .standby {
             guard wakeEnabled, canListen, allowed?() != false, DokiPhrase.command(words) != nil else {
                 return
@@ -272,6 +300,21 @@ enum DokiPhase: Equatable {
         voice.finish()
     }
     private func endSpeech(_ error: String?) {
+        if choosing {
+            choosing = false
+            transcript = originalText
+            phase = .review
+            updateIndicator()
+            guard error == nil else {
+                cancel()
+                return
+            }
+            switch DokiDecision.read(decisionText) {
+            case .accept: confirm()
+            case .reject, .unknown: cancel()
+            }
+            return
+        }
         timer?.cancel()
         if phase == .standby {
             if Date().timeIntervalSince(started) < 3 { retryCount += 1 } else { retryCount = 0 }
@@ -324,6 +367,17 @@ enum DokiPhase: Equatable {
         work = Task { [weak self] in
             guard let self, self.epoch == token, !Task.isCancelled else { return }
             do {
+                if let item = self.routines.first(where: { $0.matches(input) }) {
+                    try self.propose(CommandPlan.parse(item.commands, config: store.config), store: store)
+                    return
+                }
+                let normalized = VoiceCommand.normalize(input)
+                if ["ekranima bak", "ekrana bak", "look at my screen", "mira mi pantalla"].contains(where: {
+                    normalized == $0 || normalized.hasPrefix($0 + " ") || normalized.hasPrefix($0 + ",")
+                }) {
+                    try await self.question(input, screen: true)
+                    return
+                }
                 if let plan = try CommandPlan.chained(input, config: store.config) {
                     try self.propose(plan, store: store)
                     return
@@ -339,7 +393,9 @@ enum DokiPhase: Equatable {
                     }
                     if self.heardWake || Self.needsReview(command, focusRunning: store.focus.inProgress) {
                         let titles = (try? CommandPlan([command]).labels(store: store)) ?? [input]
-                        self.review(titles) { try await VoiceExecutor.run(command, store: store) }
+                        self.review(titles, spoken: Self.permitsVoice(command)) {
+                            try await VoiceExecutor.run(command, store: store)
+                        }
                         return
                     }
                     let answer = try await VoiceExecutor.run(command, store: store)
@@ -349,7 +405,7 @@ enum DokiPhase: Equatable {
                     self.succeed(answer == tr("Tamamlandı", "Done", "Hecho") ? detail ?? answer : answer)
                     return
                 }
-                if OnDeviceGuide.available {
+                if OnDeviceGuide.available && self.provider == .apple {
                     if let plan = try? await CommandPlan.suggest(input, config: store.config) {
                         try Task.checkCancellation()
                         guard token == self.epoch else { return }
@@ -357,16 +413,127 @@ enum DokiPhase: Equatable {
                         return
                     }
                     try Task.checkCancellation()
-                    let answer = try await OnDeviceGuide.ask(input, image: nil)
-                    try Task.checkCancellation()
-                    if token == self.epoch { self.succeed(answer) }
-                } else {
-                    self.fail(
-                        tr(
-                            "Komutu tanıyamadım. Örneğin “25 dakika odak başlat” de.",
-                            "Try “Start focus 25”.", "Di «Iniciar enfoque 25»."))
                 }
+                try await self.question(input, screen: false)
             } catch { if token == self.epoch && !Task.isCancelled { self.fail(error.localizedDescription) } }
+        }
+    }
+    static func permitsVoice(_ command: VoiceCommand) -> Bool {
+        switch command {
+        case .open, .pause, .resume, .music, .focus, .workspace, .query, .meetings: return true
+        case .volume(let n): return n <= 65
+        default: return false
+        }
+    }
+    func listenForDecision() {
+        guard enabled, canListen, phase == .review, voiceApproval, !choosing else { return }
+        choosing = true
+        decisionText = ""
+        originalText = transcript
+        transcript = tr(
+            "“Evet, devam et” veya “İptal” de", "Say “Yes, proceed” or “Cancel”",
+            "Di «Sí, continúa» o «Cancelar»")
+        let token = epoch
+        phase = .listening
+        work = Task { [weak self] in
+            guard let self, token == self.epoch else { return }
+            await self.voice.start(self.language)
+            guard token == self.epoch, self.choosing, !Task.isCancelled else { return }
+            if !self.voice.listening {
+                self.choosing = false
+                self.fail(self.voice.error)
+                return
+            }
+            self.updateIndicator()
+            self.timer?.cancel()
+            self.timer = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                if self?.choosing == true { self?.finishListening() }
+            }
+        }
+    }
+    func languageChanged() { if phase == .standby { cancel() } }
+    func clearMemory() {
+        expiry?.cancel()
+        expiry = nil
+        conversation = DokiConversation()
+        turnCount = 0
+    }
+    func remove(_ item: DokiRoutine) {
+        routines.removeAll { $0.id == item.id }
+        preferences.set(try? JSONEncoder().encode(routines), forKey: "doki.routines")
+    }
+    func saveRoutine(_ name: String, _ commands: String) throws {
+        guard let store else { throw UtilityError.unavailable }
+        let item = try DokiRoutine.create(name, commands, config: store.config)
+        var next = routines.filter { !$0.matches(item.name) }
+        guard next.count < 24 else { throw UtilityError.invalid }
+        next.append(item)
+        preferences.set(try JSONEncoder().encode(next), forKey: "doki.routines")
+        routines = next
+    }
+    private var provider: ModelProvider {
+        ModelProvider(rawValue: preferences.string(forKey: "doki.provider") ?? "") ?? .apple
+    }
+    private func question(_ text: String, screen: Bool) async throws {
+        let source = provider
+        let model = preferences.string(forKey: "assistant.model." + source.rawValue) ?? source.sample
+        let scope = source.rawValue + " / " + model
+        let remember = preferences.bool(forKey: "doki.memory") && !screen
+        let prompt = remember ? conversation.prompt(text, scope: scope) : text
+        var target: GuideWindow?
+        if screen {
+            guard let app = NSWorkspace.shared.frontmostApplication,
+                let front = try await GuideWindow.available().first(where: {
+                    $0.window.owningApplication?.processID == app.processIdentifier
+                })
+            else { throw UtilityError.unavailable }
+            try Task.checkCancellation()
+            target = front
+        }
+        let ask: () async throws -> String = { [weak self, target] in
+            guard let self else { throw CancellationError() }
+            var image: Data?
+            if let target {
+                guard
+                    target.window.owningApplication?.processID
+                        == NSWorkspace.shared.frontmostApplication?.processIdentifier,
+                    let current = try await GuideWindow.available().first(where: { $0.id == target.id }),
+                    current.title == target.title
+                else { throw UtilityError.unavailable }
+                try Task.checkCancellation()
+                image = try await current.still()
+            }
+            try Task.checkCancellation()
+            let response = try await source.ask(model: model, text: prompt, image: image)
+            try Task.checkCancellation()
+            if remember, self.preferences.bool(forKey: "doki.memory") {
+                self.conversation.add(text, answer: response, scope: scope)
+                self.turnCount = self.conversation.count
+                self.expiry?.cancel()
+                self.expiry = Task { [weak self] in
+                    do { try await Task.sleep(for: .seconds(600)) } catch { return }
+                    self?.clearMemory()
+                }
+            }
+            return screen ? ScreenAdvice.read(response).answer : response
+        }
+        if target != nil || !source.local || heardWake {
+            var labels = [
+                scope
+                    + (source.local
+                        ? " · " + tr("Yerel", "Local", "Local")
+                        : " · " + tr("Buluta gönder", "Send to cloud", "Enviar a la nube"))
+            ]
+            if let target {
+                labels.append(tr("Pencere görüntüsü", "Window snapshot", "Captura") + " · " + target.title)
+            }
+            labels.append(prompt)
+            review(labels, action: ask)
+        } else {
+            let answer = try await ask()
+            try Task.checkCancellation()
+            succeed(answer)
         }
     }
     static func needsReview(_ command: VoiceCommand, focusRunning: Bool) -> Bool {
@@ -385,9 +552,13 @@ enum DokiPhase: Equatable {
     }
     private func propose(_ plan: CommandPlan, store: Store) throws {
         let labels = try plan.labels(store: store)
-        review(labels) { try await plan.execute(store: store, confirmed: labels) { _ in } }
+        review(labels, spoken: plan.steps.allSatisfy(Self.permitsVoice)) {
+            try await plan.execute(store: store, confirmed: labels) { _ in }
+        }
     }
-    private func review(_ labels: [String], action: @escaping () async throws -> String) {
+    private func review(_ labels: [String], spoken: Bool = false, action: @escaping () async throws -> String)
+    {
+        voiceApproval = spoken
         steps = labels
         pending = action
         phase = .review
@@ -396,6 +567,10 @@ enum DokiPhase: Equatable {
     func confirm() {
         guard phase == .review, let action = pending else { return }
         pending = nil
+        if choosing {
+            choosing = false
+            voice.stop()
+        }
         timer?.cancel()
         phase = .working
         let token = epoch

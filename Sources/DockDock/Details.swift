@@ -159,6 +159,14 @@ struct Details: View {
                     Text(store.colorHex).font(.system(size: 34, weight: .semibold, design: .monospaced))
                 }
                 HStack {
+                    Button("RGB") {
+                        let value = Int(store.colorHex.dropFirst(), radix: 16) ?? 0
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(
+                            "rgb(\(value >> 16), \((value >> 8) & 255), \(value & 255))", forType: .string)
+                        copied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { copied = false }
+                    }.help(tr("RGB kopyala", "Copy RGB", "Copiar RGB"))
                     Button(tr("Ekrandan seç ve kopyala", "Pick and copy", "Seleccionar y copiar")) {
                         store.sampleColor()
                     }

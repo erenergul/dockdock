@@ -130,6 +130,8 @@ struct CaptureCard: View {
                     store.popover = nil
                     Task {
                         try? await Task.sleep(for: .milliseconds(300))
+                        if i == 2 { store.signals.recording = .now }
+                        defer { if i == 2 { store.signals.recording = nil } }
                         let file = URL.desktopDirectory.appendingPathComponent(
                             "DockDock-" + UUID().uuidString.prefix(8) + (i == 2 ? ".mov" : ".png"))
                         do {

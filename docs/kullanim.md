@@ -17,7 +17,13 @@
 
 ![DockDock widget galerisi](dockdock.png)
 
+## Kurulum ve güncellemeler
+
+İlk açılışta Dock konumunu ve kart stilini seç. Yalnız ihtiyacın olan izinleri aç. Menü çubuğundan **Kurulum rehberi…** ile aynı adımlara dönebilirsin. Erişilebilirlik iznini macOS’ta sen onaylarsın. **Ayarlar → Güncellemeleri otomatik denetle** ile yeni sürümleri takip edebilirsin. Yerel derlemeler GitHub’ı günde bir kez kontrol eder ve kurulum seçimini sana bırakır. Sparkle içeren dağıtım paketlerinde güncellemeler uygulama içinden kurulur.
+
 ## Tema atölyesi
+
+**Temalar → Tema galerisi** altında altı tasarım bulabilirsin. Birine tıklayarak etkin alana uygula. **Geri al** önceki yüzeyi geri yükler. **Topluluk temalarını yenile** yalnızca isteğin üzerine projenin GitHub deposundaki temaları getirir. Galeri, geçerli renk ve boyut değerleri içeren veri dosyalarını kabul eder.
 
 **Temalar → Tema atölyesi → Özel yüzey** altında başlangıç ve bitiş renklerini seç. Köşe, gölge ve şeffaflığı canlı önizlemede ayarla. Özel yüzeyi kapatmak bu alandaki renk ve biçim ayarlarını sıfırlar.
 
@@ -34,7 +40,13 @@
 - Basit komutlar otomatik çalışır. Birden fazla adım, modelin önerdiği planlar ve “Hey Doki” ile verilen Mac komutları için önce onay istenir. Sonuçtaki hoparlör düğmesi metni okur. Mikrofon düğmesi yeni bir komut başlatır.
 - **Ayarlar → Doki** bölümünde çift Option kısayolunu kapatabilir, **Sonuçları seslendir** ve **“Hey Doki” ile uyandır** seçeneklerini ayrı ayrı açabilirsin. Son iki seçenek varsayılan olarak kapalıdır.
 
-**“Hey Doki” açıkken mikrofon arka planda çalışır.** Menü çubuğundaki turuncu mikrofon beklemeyi, kırmızı dalga komut dinlemeyi gösterir. Çentiği kapatınca bekleme yeniden başlar. Tamamen durdurmak için menüden **Hey Doki’yi kapat** seçeneğini kullan. Ekran kilitlendiğinde Doki dinlemeyi durdurur. DockDock ses kaydı saklamaz. Çentikteki ses tanıma ve model işlemleri Mac’te çalışır.
+**“Hey Doki” açıkken mikrofon arka planda çalışır.** Menü çubuğundaki turuncu mikrofon beklemeyi, kırmızı dalga komut dinlemeyi gösterir. Çentiği kapatınca bekleme yeniden başlar. Tamamen durdurmak için menüden **Hey Doki’yi kapat** seçeneğini kullan. Ekran kilitlendiğinde Doki dinlemeyi durdurur. DockDock ses kaydı saklamaz. Ses tanıma Mac’te çalışır. Varsayılan model Apple Intelligence’tır. **Dil, ses ve model** bölümünde Ollama, LM Studio, OpenAI, Anthropic veya Gemini seçebilirsin. Anahtarını Asistan panelinde kaydet. Bulut hizmetlerinde gönderilecek metin ve ekler için her defasında onay gerekir. API ücreti oluşabilir.
+
+**Son üç yanıtı anımsa** seçeneği son üç soru ve yanıtın sınırlı bir bölümünü geçici bellekte tutar. Model değişiminde geçmiş başka bir modele gönderilmez. On dakika sonra, ekran kilitlendiğinde veya **Unut** seçildiğinde silinir. Pencere görüntüleri hafızaya eklenmez.
+
+**“Ekranıma bak, burada hangi düğmeye basmalıyım?”** dediğinde ön plandaki uygulamanın pencere adını ve kullanılacak modeli görürsün. Onaylarsan bir kare alınır. Çentikteki yanıt bilgi verir. Bir düğmeyi tıklamak için Asistan panelindeki Ekran rehberini kullan.
+
+**Kişisel komutlar** bölümünde bir ad ver ve her satıra bir komut yaz. Örneğin “Çalışmaya başlayalım” için `Safari aç`, `Codex aç` ve `25 dakika odak başlat` satırlarını kaydet. En fazla beş adım ekleyebilirsin. Adı söylediğinde planı incele. Uygun adımlarda **Sesle** düğmesine basıp “Evet, devam et” veya “İptal” de. Hassas işlemlerde düğmeyle onay gerekir.
 
 ### Asistan paneli
 
@@ -77,6 +89,8 @@ Menü çubuğundaki **DockDock → Asistan…** seçeneğini kullan veya **Widge
 Bulut sağlayıcısına soru ve varsa seçtiğin pencere görüntüsü yalnızca **paylaş ve gönder** ile iletilir. Önizlemede özel bilgi varsa göndermeden kapat. API ücreti doğabilir. Yerel sunucular için kullandığın modelin veriyi nasıl işlediğini kontrol et. Sohbet ve ekran rehberi yanıtları Mac komutu olarak çalıştırılmaz.
 
 ## DockDock Island
+
+**Ayarlar → DockDock Island → Sistem göstergeleri** bölümünden AirPods ve ses çıkışı, devam eden indirmeler, varsayılan kamera ve mikrofon kullanımı veya boşta ağ hızını ayrı ayrı açabilirsin. Etkin ajan ve müzik görünümleri önceliklidir. Aygıt bilgisi tahminidir. Gizlilik kontrolü için macOS göstergelerine bak. İndirmeler için İndirilenler klasöründe güncellenen `.crdownload`, `.part` ve `.download` dosyaları kullanılır. Toplam boyut bilinmiyorsa aktarılan miktar görünür. Ekran kaydı sayacı DockDock’tan başlatılan yakalama işleminin seçim dahil süresini gösterir.
 
 - **Görevler** · Etkin çalışma alanında ilgili ajan kartını aç. Codex, Antigravity ve isteğe bağlı Claude Code bağlantısının sunduğu başlıklar gösterilir. İki ajan çalışırken görevleri yan yana görünür. Ayrıntılar için ilgili tarafa tıkla. Otomatik geçiş açıksa aynı ajanın görevleri veya ikiden fazla ajanın gösterim sırası 15 saniyede bir değişir. Çentik boşken küçülür. Ekran paylaşmadan önce **Ayarlar → DockDock Island → Çentikte görev adlarını gizle** seçeneğini kullan.
 - **Görev durumu** · Dönen halka ve hareketli çubuk çalışmanın sürdüğünü gösterir. Ajan adının yanındaki yüzde, 5 saatlik kullanım kotasından kalan paydır. Kota %15’in altına inince turuncuya döner. Son ölçüm 15 dakikadan eskiyse veya kota süresi dolduysa yüzde gizlenir. Yenilenme saatini görmek için imleci görevin üzerinde beklet. Çentik bildirimleri açıksa sonuç yaklaşık 6 saniye görünür. Yeşil **Bitti**, kırmızı **Hata**, turuncu **İptal edildi** anlamına gelir. Başlığa tıklayarak görevleri açabilirsin.
@@ -197,7 +211,7 @@ id="BURAYA_KART_KIMLIGINI_YAZ"
 
 Her satır ayrı bir örnektir. İlerleme 0 ile 100 arasında bir tam sayıdır. Tek satırlık metin en fazla 512 UTF-8 bayt olabilir. Durum kartı betik çalıştırmaz. Son mesajı ve zamanını yerel olarak `~/Library/Application Support/DockDock/WidgetStatus/` altında saklar. Bu veriler ayar yedeğine girmez. **Durumu temizle** ile son mesajı sil. Ekranda görünecek metne gizli bilgi koyma.
 
-## 42 yerleşik widget
+## 50 yerleşik widget
 
 | Kart | İşlev |
 | --- | --- |
@@ -216,7 +230,7 @@ Her satır ayrı bir örnektir. İlerleme 0 ile 100 arasında bir tam sayıdır.
 | Ses karıştırıcı | Çıkış aygıtı ve desteklenen oynatıcıların sesleri |
 | Klasörler | Dosyalarda arama, gezinme ve sürükleme |
 | Dosya Rafı | Çalışma alanına özel dosya ve klasörler, arama, sürükleme ve Finder’da gösterme |
-| Renk seçici | Ekrandan renk örnekleme ve HEX kodunu kopyalama |
+| Renk seçici | Ekrandan renk örnekleme ve HEX ya da RGB değerini kopyalama |
 | Hızlı not | Bu Mac’te saklanan ortak not |
 | CPU grafiği, sistem halkaları, ağ hızı | Son 30 işlemci örneği, işlemci ve bellek oranı, `en` ile başlayan ağ arayüzlerinde saniye başına aktarılan veri |
 | Pano geçmişi | İsteğe bağlı arama, türe göre süzme ve tekrar kopyalama |
@@ -237,6 +251,14 @@ Her satır ayrı bir örnektir. İlerleme 0 ile 100 arasında bir tam sayıdır.
 | Web kartı | Yerel HTML, CSS ve JavaScript düzenleyicisi. Yalnızca güvendiğin kodu kaydedip çalıştır. |
 | Uygulama süresi | Bugün önde en çok kullanılan sekiz uygulamanın tahmini süresi |
 | Ayna | Kameradan canlı önizleme. Kayıt yapmaz. |
+| Git | Seçilen yerel depoda dal, son commit ve değişen dosyalar |
+| Docker | Yerel Docker CLI ile konteyner durumlarını gösterir. Başlatma ve durdurma onay gerektirir. |
+| Localhost | Kullanıcı hesabının TCP dinleyicileri. HTTP kullananları tarayıcıda açabilirsin. |
+| AirPods | macOS’un bildirdiği kulaklık ve kutu pilleri |
+| AirDrop | Karta dosya bırak ve alıcıyı sistem ekranından seç. |
+| OCR | Bir ekran bölgesi seç, tanınan metni panoya kopyala. Geçici görüntü işlem sonunda silinir. |
+| SSH | Kullanıcı, sunucu ve isteğe bağlı port kaydet. Bağlantıyı Terminal’de aç. Parola ekleme. |
+| API Monitor | En fazla sekiz HTTPS adresinin HEAD durumunu ve gecikmesini ölç. İsteğe bağlı yenileme kart açıkken 30 saniyede bir çalışır. |
 
 ## Gizlilik ve izinler
 

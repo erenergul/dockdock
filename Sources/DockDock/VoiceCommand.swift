@@ -61,6 +61,18 @@ enum VoiceCommand: Equatable {
             }
             return nil
         }
+        if let end = [" dakika odak baslat", " dakikalik odak baslat", " dakika odaklan"].first(where: {
+            s.hasSuffix($0)
+        }) {
+            let quantity = String(s.dropLast(end.count))
+            let ones = ["", "bir", "iki", "uc", "dort", "bes", "alti", "yedi", "sekiz", "dokuz"]
+            let tens = ["", "on", "yirmi", "otuz", "kirk", "elli", "altmis"]
+            for minutes in 1...60 {
+                let text = [tens[minutes / 10], ones[minutes % 10]].filter { !$0.isEmpty }.joined(
+                    separator: " ")
+                if quantity == text { return .focus(minutes) }
+            }
+        }
         let words = s.split(separator: " ").map(String.init)
         let numbers = words.compactMap { Int($0.replacingOccurrences(of: "%", with: "")) }
         if s == "odagi duraklat" || s == "odagi durdur" || s == "pause focus" { return .pause }

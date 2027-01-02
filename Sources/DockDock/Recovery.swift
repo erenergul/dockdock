@@ -1,4 +1,6 @@
+import AVFoundation
 import EventKit
+import Speech
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -81,6 +83,8 @@ struct RecoveryPanel: View {
             CGPreflightScreenCaptureAccess(), AXIsProcessTrusted(),
             EKEventStore.authorizationStatus(for: .event) == .fullAccess,
             EKEventStore.authorizationStatus(for: .reminder) == .fullAccess,
+            AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+            SFSpeechRecognizer.authorizationStatus() == .authorized,
         ]
         if let id = Bundle.main.bundleIdentifier {
             duplicates = NSWorkspace.shared.urlsForApplications(withBundleIdentifier: id).count
@@ -113,13 +117,17 @@ struct RecoveryPanel: View {
                         "Hay varias copias registradas. Comprueba la ruta de la copia activa.")
                 ).foregroundStyle(.orange)
             }
-            HStack(spacing: 10) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128), alignment: .leading)], spacing: 10) {
                 let names = [
                     tr("Ekran kaydı", "Screen recording", "Grabación de pantalla"),
                     tr("Erişilebilirlik", "Accessibility", "Accesibilidad"),
                     tr("Takvim", "Calendar", "Calendario"), tr("Anımsatıcılar", "Reminders", "Recordatorios"),
+                    tr("Mikrofon", "Mic", "Micrófono"), tr("Konuşma", "Speech", "Voz"),
                 ]
-                let panes = ["ScreenCapture", "Accessibility", "Calendars", "Reminders"]
+                let panes = [
+                    "ScreenCapture", "Accessibility", "Calendars", "Reminders", "Microphone",
+                    "SpeechRecognition",
+                ]
                 ForEach(permissions.indices, id: \.self) { i in
                     Button {
                         if let url = URL(
@@ -135,7 +143,6 @@ struct RecoveryPanel: View {
                         permissions[i]
                             ? tr("Açık", "Allowed", "Permitido") : tr("İzin yok", "No access", "Sin acceso"))
                 }
-                Spacer()
                 Button(action: refresh) { Image(systemName: "arrow.clockwise") }.accessibilityLabel(
                     tr("İzinleri yenile", "Refresh permissions", "Actualizar permisos"))
             }

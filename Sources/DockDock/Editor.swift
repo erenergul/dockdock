@@ -378,6 +378,7 @@ struct Editor: View {
                         .monospacedDigit().frame(width: 55, alignment: .trailing)
                 }.padding(14).background(Color.panel, in: RoundedRectangle(cornerRadius: 12))
             }
+            ThemeGallery(store: store)
             ThemeWorkshop(store: store)
             IconOptions(store: store)
             CompanionOptions(store: store)
@@ -456,6 +457,7 @@ struct Editor: View {
             ).foregroundStyle(
                 .secondary)
             RecoveryPanel(store: store)
+            UpdateOptions()
             IslandSettings(store: store)
             PreviewOptions(store: store)
             PanelChoices(store: store)

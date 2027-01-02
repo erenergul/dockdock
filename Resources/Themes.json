@@ -1,0 +1,98 @@
+[
+  {
+    "name": "Kuzey Işıkları",
+    "author": "DockDock",
+    "style": {
+      "theme": "liquidGlass",
+      "glass": 0.36,
+      "moving": true,
+      "finish": {
+        "start": 419415,
+        "end": 3678298,
+        "radius": 25,
+        "shadow": 7,
+        "transparency": 0.36
+      }
+    }
+  },
+  {
+    "name": "Günbatımı",
+    "author": "DockDock",
+    "style": {
+      "theme": "liquidGlass",
+      "glass": 0.29,
+      "moving": true,
+      "finish": {
+        "start": 11880281,
+        "end": 5318234,
+        "radius": 16,
+        "shadow": 6,
+        "transparency": 0.29
+      }
+    }
+  },
+  {
+    "name": "Sis",
+    "author": "DockDock",
+    "style": {
+      "theme": "liquidGlass",
+      "glass": 0.57,
+      "moving": true,
+      "finish": {
+        "start": 5666697,
+        "end": 1384497,
+        "radius": 23,
+        "shadow": 4,
+        "transparency": 0.57
+      }
+    }
+  },
+  {
+    "name": "Obsidyen",
+    "author": "DockDock",
+    "style": {
+      "theme": "liquidGlass",
+      "glass": 0.11,
+      "moving": true,
+      "finish": {
+        "start": 2434099,
+        "end": 526610,
+        "radius": 11,
+        "shadow": 9,
+        "transparency": 0.11
+      }
+    }
+  },
+  {
+    "name": "Yakamoz",
+    "author": "DockDock",
+    "style": {
+      "theme": "liquidGlass",
+      "glass": 0.4,
+      "moving": true,
+      "finish": {
+        "start": 343129,
+        "end": 1524798,
+        "radius": 31,
+        "shadow": 5,
+        "transparency": 0.4
+      }
+    }
+  },
+  {
+    "name": "Bakır",
+    "author": "DockDock",
+    "style": {
+      "theme": "liquidGlass",
+      "glass": 0.34,
+      "moving": true,
+      "finish": {
+        "start": 8998195,
+        "end": 3741728,
+        "radius": 20,
+        "shadow": 6,
+        "transparency": 0.34
+      }
+    }
+  }
+]

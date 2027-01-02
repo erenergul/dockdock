@@ -168,6 +168,7 @@ final class Store: ObservableObject {
     @Published var waterCount = UserDefaults.standard.integer(forKey: "waterCount")
     @Published var waterDay = UserDefaults.standard.object(forKey: "waterDay") as? Date
     var weather = Weather()
+    lazy var signals = SignalSource()
     lazy var islandLibrary = IslandLibrary()
     lazy var islandFeeds = IslandFeeds()
     var media = MusicSession()
@@ -178,6 +179,7 @@ final class Store: ObservableObject {
     var agentsChanged: (() -> Void)?
     var openIsland: (() -> Void)?
     var openSettings: (() -> Void)?
+    private(set) var firstRun = false
     private let location: URL
     private var cache: [URL: NSImage] = [:]
 
@@ -196,6 +198,7 @@ final class Store: ObservableObject {
                 return
             }
         #endif
+        firstRun = !FileManager.default.fileExists(atPath: location.path)
         do {
             var restored = try Configuration.load(Data(contentsOf: location))
             restored.upgradeCodePreset()

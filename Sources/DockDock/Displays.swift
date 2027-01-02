@@ -119,6 +119,7 @@ extension Store {
         weather = root.weather
         media = root.media
         tools = root.tools
+        signals = root.signals
         doki = root.doki
         metrics = root.metrics
         history = root.history

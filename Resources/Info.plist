@@ -32,7 +32,7 @@
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>DockDock displays upcoming events in your calendar widget when you connect Calendar.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>DockDock lists recent files when you open the Downloads widget.</string>
+	<string>DockDock lists recent downloads in the widget and checks transfer sizes when you enable download indicators.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>

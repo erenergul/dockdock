@@ -140,10 +140,10 @@ struct MinimizeTrace {
         let a = source.offsetBy(dx: -bounds.minX, dy: -bounds.minY)
         let b = target.offsetBy(dx: -bounds.minX, dy: -bounds.minY)
         let motion = CAKeyframeAnimation(keyPath: "path")
-        motion.values = (0...22).map {
-            effect.outline(from: a, to: b, edge: edge, progress: CGFloat($0) / 22)
+        motion.values = (0...40).map {
+            effect.outline(from: a, to: b, edge: edge, progress: CGFloat($0) / 40)
         }
-        motion.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        motion.timingFunction = CAMediaTimingFunction(controlPoints: 0.26, 0.04, 0.25, 1)
         let fade = CAKeyframeAnimation(keyPath: "opacity")
         fade.values = [0, 1, 0.95, 0]
         fade.keyTimes = [0, 0.1, 0.74, 1]

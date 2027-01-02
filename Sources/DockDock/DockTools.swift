@@ -5,8 +5,17 @@ import SwiftUI
 enum DockTool: String, CaseIterable {
     case assistant, github, capture, bluetooth, microphone, shortcuts, mail, calculator, translate, internet,
         server, terminal, markets, web, usage, camera
+    case docker, git, localhost, airpods, airdrop, ocr, ssh, api
     var title: String {
         switch self {
+        case .docker: "Docker"
+        case .git: "Git"
+        case .localhost: "Localhost"
+        case .airpods: "AirPods"
+        case .airdrop: "AirDrop"
+        case .ocr: "OCR"
+        case .ssh: "SSH"
+        case .api: "API Monitor"
         case .assistant: tr("Asistan", "Assistant", "Asistente")
         case .github: "GitHub"
         case .capture: tr("Ekran yakala", "Screenshot", "Captura")
@@ -27,6 +36,14 @@ enum DockTool: String, CaseIterable {
     }
     var symbol: String {
         switch self {
+        case .docker: "shippingbox.fill"
+        case .git: "arrow.triangle.branch"
+        case .localhost: "network"
+        case .airpods: "airpodspro"
+        case .airdrop: "airplayaudio"
+        case .ocr: "text.viewfinder"
+        case .ssh: "terminal.fill"
+        case .api: "waveform.path.ecg"
         case .assistant: "waveform.badge.mic"
         case .github: "arrow.triangle.branch"
         case .capture: "camera.viewfinder"
@@ -55,6 +72,14 @@ enum DockTool: String, CaseIterable {
     }
     var hint: String {
         switch self {
+        case .docker: tr("Konteynerler", "Containers", "Contenedores")
+        case .git: "Branch · Commit"
+        case .airpods: tr("Pil", "Battery", "Batería")
+        case .airdrop: tr("Dosya bırak", "Drop files", "Soltar archivos")
+        case .localhost: tr("Sunucular", "Servers", "Servidores")
+        case .ocr: tr("Metni kopyala", "Copy text", "Copiar texto")
+        case .ssh: tr("Bağlan", "Connect", "Conectar")
+        case .api: "HTTPS · ms"
         case .assistant: tr("Konuş veya yaz", "Speak or type", "Habla o escribe")
         case .github: "Actions · PR"
         case .capture: tr("Alan · Video", "Area · Video", "Área · Vídeo")
@@ -164,6 +189,10 @@ struct ToolPanel: View {
     var body: some View {
         Group {
             switch tool {
+            case .airdrop: AirDropCard(store: store)
+            case .ocr: OCRCard(store: store)
+            case .api, .ssh: EndpointCard(store: store, ssh: tool == .ssh)
+            case .docker, .git, .airpods, .localhost: DevelopmentCard(tool: tool, store: store)
             case .assistant: VoicePanel(store: store)
             case .calculator: CalculatorCard(state: store.tools)
             case .markets:

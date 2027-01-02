@@ -70,7 +70,10 @@ struct Launcher: View {
                         ? (store.config.edge == .left ? 4 : -4) : 0,
                     y: bounce && store.config.edge == .bottom ? -4 : 0
                 ).animation(.spring(duration: 0.23), value: bounce)
-                .animation(.spring(duration: 0.19), value: zoom).contentShape(Rectangle())
+                .animation(
+                    reduceMotion ? nil : .spring(response: 0.21, dampingFraction: 0.86, blendDuration: 0.09),
+                    value: zoom
+                ).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel(pin.title)
         .onGeometryChange(for: CGRect.self) { proxy in
@@ -317,9 +320,16 @@ struct DockBar: View {
         .environment(\.dockTransparency, space.transparency)
         .environment(\.colorScheme, space.theme == .frost ? .light : .dark)
         .onContinuousHover { phase in
-            guard space.theme == .holo && !reduceMotion && store.config.themeMotion != false else { return }
+            guard
+                (space.theme == .holo || space.theme == .liquidGlass) && !reduceMotion
+                    && store.config.themeMotion != false
+            else { return }
             if case .active(let point) = phase {
-                shine = UnitPoint(x: point.x / max(1, frame.width), y: point.y / max(1, frame.height))
+                let position = UnitPoint(x: point.x / max(1, frame.width), y: point.y / max(1, frame.height))
+                if abs(position.x - shine.x) * frame.width > 4 || abs(position.y - shine.y) * frame.height > 4
+                {
+                    shine = position
+                }
             } else {
                 shine = .center
             }
@@ -350,6 +360,7 @@ struct DockBar: View {
                     .strokeBorder(space.theme.tint.opacity(0.8), lineWidth: 1.5).allowsHitTesting(false)
                 }
             }
+            .modifier(AirDropTarget(active: widget == .tool(.airdrop) && !preview, store: store))
             .onTapGesture { store.showCard?(widget) }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { store.showCard?(widget) }

@@ -47,6 +47,9 @@ struct IslandGeometry: Equatable {
         case .idle:
             width = cutout + 86
             height = band + 10
+        case .signal:
+            width = min(openWidth, cutout + 306)
+            height = band + 16
         case .compact:
             width = compactWidth
             height = band + 16
@@ -127,7 +130,7 @@ enum IslandMotion {
 }
 
 enum IslandMode: Equatable {
-    case idle, compact, open
+    case idle, compact, open, signal
     case live(IslandRows)
     case notice(Widget)
     case voice(DokiPanel)
@@ -137,7 +140,7 @@ enum IslandMode: Equatable {
     }
     var expanded: Bool {
         switch self {
-        case .idle, .compact, .live: false
+        case .idle, .compact, .live, .signal: false
         case .notice, .open, .voice: true
         }
     }
@@ -172,6 +175,7 @@ struct IslandEvents {
     }
     @Published var page = IslandPage.tasks
     @Published var pinned = false
+    @Published var signal: IslandSignal?
     @Published var current: IslandActivity?
     func leftPage(count: Int) -> IslandPage {
         count > 0 && current?.page == .focus ? .tasks : current?.page ?? .tasks
@@ -384,6 +388,8 @@ private final class IslandPanel: NSPanel {
             lastRefresh = now
             if !store.config.active.widgets.contains(.date) { store.agenda.refresh() }
         }
+        let signal = store.signals.tick(store: store, now: now)
+        if state.signal != signal { state.signal = signal }
         let values = IslandActivity.active(store: store, now: now)
         let current = rotation.select(values, rotate: store.config.islandRotate != false, at: now)
         if current != state.current { state.current = current }
@@ -408,6 +414,7 @@ private final class IslandPanel: NSPanel {
         } else if store.focus.inProgress {
             labels.append(store.focus.text(at: .now))
         }
+        if let signal, count == 0 { labels = [signal.title, signal.detail] }
         setMenu(labels.joined(separator: " · "))
     }
     private var columns: [IslandTaskLine] {
@@ -419,6 +426,7 @@ private final class IslandPanel: NSPanel {
     private var restingMode: IslandMode {
         let camera = geometry?.hasCamera == true
         let count = columns.count
+        if camera && count == 0 && state.signal != nil && !store.media.playing { return .signal }
         if camera && count == 0 && state.current == nil && !store.media.playing && !store.focus.inProgress
             && (store.config.active.shelf?.isEmpty ?? true)
         {

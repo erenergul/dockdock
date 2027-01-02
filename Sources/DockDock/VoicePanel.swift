@@ -2,6 +2,19 @@ import AVFoundation
 import Speech
 import SwiftUI
 
+/// Keep the audio engine and tap running across wake recognition segments.
+private final class SpeechPipe: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: SFSpeechAudioBufferRecognitionRequest?
+    func replace(_ next: SFSpeechAudioBufferRecognitionRequest?) {
+        lock.withLock { current = next }
+    }
+    func append(_ buffer: AVAudioPCMBuffer) {
+        let request = lock.withLock { current }
+        request?.append(buffer)
+    }
+}
+
 @MainActor final class DictationSession: ObservableObject {
     @Published var text = ""
     @Published var listening = false
@@ -12,6 +25,11 @@ import SwiftUI
     var partial: ((String) -> Void)?
     var ended: ((String?) -> Void)?
     var meter: ((Double) -> Void)?
+    var requireFinal: (() -> Bool)?
+    var keepWaiting: (() -> Bool)?
+    private let pipe = SpeechPipe()
+    private var segment = UUID()
+    private var recognizer: SFSpeechRecognizer?
     var stoppedCapturing: (() -> Void)?
     var isSpeaking: Bool { speaker.isSpeaking }
     func silence() { speaker.stopSpeaking(at: .immediate) }
@@ -33,12 +51,16 @@ import SwiftUI
         listening = false
         finishing = true
         stoppedCapturing?()
+        pipe.replace(nil)
         recognitionRequest?.endAudio()
         timeout?.cancel()
         let token = generation
         timeout = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(2)) } catch { return }
-            if self?.generation == token { self?.complete() }
+            if let self, self.generation == token {
+                self.complete(
+                    self.requireFinal?() == true ? UtilityError.unavailable.localizedDescription : nil)
+            }
         }
     }
     private var timeout: Task<Void, Never>?
@@ -47,8 +69,13 @@ import SwiftUI
     func speak(_ message: String) {
         speaker.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: String(message.prefix(1800)))
-        utterance.voice = AVSpeechSynthesisVoice(
-            language: Language.current == "tr" ? "tr-TR" : Language.current == "es" ? "es-ES" : "en-US")
+        let prefs = UserDefaults.standard
+        let identifier = prefs.string(forKey: "doki.voice") ?? ""
+        let rate = prefs.double(forKey: "doki.rate")
+        utterance.rate = (0.35...0.62).contains(rate) ? Float(rate) : AVSpeechUtteranceDefaultSpeechRate
+        utterance.voice =
+            (identifier.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: identifier))
+            ?? AVSpeechSynthesisVoice(language: prefs.string(forKey: "assistant.language") ?? "tr-TR")
         speaker.speak(utterance)
     }
     func stop() {
@@ -59,6 +86,8 @@ import SwiftUI
         engine?.stop()
         engine?.inputNode.removeTap(onBus: 0)
         engine = nil
+        pipe.replace(nil)
+        recognizer = nil
         speech?.cancel()
         speech = nil
         recognitionRequest = nil
@@ -98,12 +127,6 @@ import SwiftUI
                 "Reconocimiento no disponible.")
             return
         }
-        let request = SFSpeechAudioBufferRecognitionRequest()
-        request.requiresOnDeviceRecognition = true
-        request.shouldReportPartialResults = true
-        request.contextualStrings = [
-            "Hey Doki", "Doki", "Codex", "DockDock", "Antigravity", "Spotify", "GitHub",
-        ]
         let audio = AVAudioEngine()
         let node = audio.inputNode
         let format = node.outputFormat(forBus: 0)
@@ -112,9 +135,9 @@ import SwiftUI
             return
         }
         engine = audio
-        recognitionRequest = request
+        self.recognizer = recognizer
         text = ""
-        Self.tap(node, format, request) { [weak self] level in
+        Self.tap(node, format, pipe) { [weak self] level in
             Task { @MainActor in
                 guard let self, self.generation == token else { return }
                 if let meter = self.meter {
@@ -125,21 +148,7 @@ import SwiftUI
             }
         }
         recognizer.queue = .main
-        speech = recognizer.recognitionTask(with: request) { [weak self] result, err in
-            let words = result?.bestTranscription.formattedString
-            let final = result?.isFinal == true
-            Task { @MainActor in
-                guard let self, self.generation == token else { return }
-                if let words {
-                    if let partial = self.partial { partial(words) } else { self.text = words }
-                }
-                guard self.generation == token else { return }
-                if let err, self.text.isEmpty, self.ended == nil { self.error = err.localizedDescription }
-                if final || err != nil {
-                    self.complete(final ? nil : err?.localizedDescription)
-                }
-            }
-        }
+        beginSegment(recognizer)
         do {
             audio.prepare()
             try audio.start()
@@ -151,16 +160,57 @@ import SwiftUI
         }
         renewDeadline()
     }
+    static let vocabulary = [
+        "Hey Doki", "Hey Doki,", "Doki", "Codex", "DockDock", "Antigravity", "Spotify", "GitHub",
+        "odak başlat",
+    ]
+    private func beginSegment(_ recognizer: SFSpeechRecognizer) {
+        let token = generation
+        segment = UUID()
+        let segment = self.segment
+        let request = SFSpeechAudioBufferRecognitionRequest()
+        request.requiresOnDeviceRecognition = true
+        request.shouldReportPartialResults = true
+        request.contextualStrings = Self.vocabulary
+        let previous = speech
+        recognitionRequest = request
+        pipe.replace(request)
+        previous?.cancel()
+        speech = recognizer.recognitionTask(with: request) { [weak self] result, err in
+            let words = result?.bestTranscription.formattedString
+            let final = result?.isFinal == true
+            Task { @MainActor in
+                guard let self, self.generation == token, self.segment == segment else { return }
+                if let words {
+                    if let partial = self.partial { partial(words) } else { self.text = words }
+                }
+                guard self.generation == token, self.segment == segment else { return }
+                if let err, self.text.isEmpty, self.ended == nil { self.error = err.localizedDescription }
+                if final || err != nil {
+                    if final && self.rotateIfWaiting() { return }
+                    self.complete(final ? nil : err?.localizedDescription)
+                }
+            }
+        }
+    }
+    private func rotateIfWaiting() -> Bool {
+        guard listening, !finishing, keepWaiting?() == true, let recognizer, recognizer.isAvailable,
+            engine?.isRunning == true
+        else { return false }
+        beginSegment(recognizer)
+        renewDeadline()
+        return true
+    }
     func renewDeadline() {
         let token = generation
         timeout?.cancel()
         timeout = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(30)) } catch { return }
-            if self?.generation == token { self?.finish() }
+            if let self, self.generation == token, !self.rotateIfWaiting() { self.finish() }
         }
     }
     nonisolated private static func tap(
-        _ node: AVAudioInputNode, _ format: AVAudioFormat, _ request: SFSpeechAudioBufferRecognitionRequest,
+        _ node: AVAudioInputNode, _ format: AVAudioFormat, _ request: SpeechPipe,
         meter: @escaping @Sendable (Double) -> Void
     ) {
         node.installTap(onBus: 0, bufferSize: 2048, format: format) { buffer, _ in

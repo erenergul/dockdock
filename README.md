@@ -13,7 +13,7 @@
 
 ## Widget’lar
 
-42 hazır widget arasından seçim yap. Bir odak oturumu başlat, farklı şehirlerde saati kontrol et veya Codex’te kalan kotanı gör.
+50 hazır widget arasından seçim yap. Bir odak oturumu başlat, farklı şehirlerde saati kontrol et veya Codex’te kalan kotanı gör.
 
 <p align="center">
   <img src="docs/gallery/focus.png" width="32%" alt="25 dakikalık odak sayacı">
@@ -29,6 +29,8 @@
 
 GitHub’da son derlemeyi ve açık PR’ları gör. Ekranın bir bölümünü kaydet, mikrofonu değiştir, Apple Kestirmeleri’ni çalıştır veya bir sitenin yanıt süresini ölç.
 
+**Geliştirme araçları** ile yerel Git değişikliklerini, Docker konteynerlerini ve dinleyen bağlantı noktalarını gör. SSH hedeflerini kaydet ve API yanıt sürelerini ölç. AirDrop kartına dosya bırak, OCR ile ekrandan metin kopyala veya AirPods pilini kontrol et.
+
 **Kendi widget’ını oluştur.** Proje dosyalarını ve bağlantılarını tek kartta topla, teslim tarihine geri sayım ekle veya CPU ve bellek kullanımını aynı kartta izle. [Durum widget’ı](docs/kullanim.md#durum-widgetı) ile kendi betiğinden ilerleme yüzdesi ve sonuç gönder.
 
 <details>
@@ -40,7 +42,7 @@ GitHub’da son derlemeyi ve açık PR’ları gör. Ekranın bir bölümünü k
 
 </details>
 
-[Tüm widget’lar](docs/kullanim.md#42-yerleşik-widget) · [Özel widget oluşturma](docs/kullanim.md#özel-widgetlar)
+[Tüm widget’lar](docs/kullanim.md#50-yerleşik-widget) · [Özel widget oluşturma](docs/kullanim.md#özel-widgetlar)
 
 ## Asistan
 
@@ -51,6 +53,8 @@ GitHub’da son derlemeyi ve açık PR’ları gör. Ekranın bir bölümünü k
 </p>
 
 **Ayarlar → Doki** bölümünden sesli yanıtları ve “Hey Doki” ile uyandırmayı açabilirsin. İkisi de başlangıçta kapalıdır. “Hey Doki” açıkken mikrofon arka planda çalışır. Turuncu mikrofon simgesi beklediğini gösterir. Konuşma Mac’te tanınır.
+
+**Kişisel komutlar** ile “Çalışmaya başlayalım” dediğinde Safari ve Codex’i açıp odak oturumu başlatan bir akış oluştur. Ses, hız ve model seçimini Doki ayarlarında yap. “Ekranıma bak” diye başlayan sorularda Doki pencereyi paylaşmadan önce onay ister.
 
 Menü çubuğunda **DockDock → Asistan…** ile aç. “25 dakika odak başlat” veya “Safari ve Codex’i yan yana aç” yaz. Mikrofonla da söyleyebilirsin. Komutu gözden geçirip gönder.
 
@@ -63,6 +67,8 @@ Menü çubuğunda **DockDock → Asistan…** ile aç. “25 dakika odak başlat
 **Ekran rehberi** için bir pencere seç ve aradığın düğmeyi sor. Asistan hedefi işaretleyebilir. Bir düğmeye basmadan önce adını görüp onay verirsin. [Komutlar ve model seçimi](docs/kullanim.md#asistan)
 
 ## Temalar
+
+**Tema galerisi** altı hazır tasarımla gelir. Özel yüzeyler oluşturabilir, JSON olarak paylaşabilir ve topluluk temalarını yenileyebilirsin.
 
 Her çalışma alanına ayrı bir tema ve simge paketi seç. 25 temanın 13’ünde hareketli sahneler var.
 
@@ -135,6 +141,8 @@ Codex, Antigravity ve Claude Code görevlerini takip et. Dönen halka çalışma
 | ![Bitişik kart açılışı](docs/open-joined.gif) | ![Sıvı kart açılışı](docs/open-liquid.gif) | ![Yüzen kart açılışı](docs/open-floating.gif) |
 
 ## Kurulum
+
+Menü çubuğundaki **Kurulum rehberi** ile Dock konumunu, kart stilini ve kullanacağın özelliklerin izinlerini seç.
 
 DockDock, SwiftUI ve AppKit ile geliştirilen açık kaynaklı bir macOS uygulamasıdır. macOS’un kendi Dock ayarlarını değiştirmez. Kaynaktan derlemek için macOS 14 veya üzeri ve Xcode 16 veya üzeri gerekir.
 

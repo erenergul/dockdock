@@ -6,6 +6,13 @@ args=(-c "$mode")
 if [[ "${UNIVERSAL:-0}" == 1 ]]; then
     args+=(--arch arm64 --arch x86_64)
 fi
+if [[ "${SPARKLE:-0}" = 1 ]];then
+    [[ "$mode" = release ]]
+    : "${SPARKLE_PUBLIC_KEY:?Set the public key for signed updates}"
+    [[ "$SPARKLE_PUBLIC_KEY" =~ ^[a-zA-Z0-9+/]{43}=$ ]]
+    Scripts/sparkle.sh
+    args+=(--scratch-path "$PWD/.build/sparkle-release" -Xswiftc -F -Xswiftc "$PWD/.local/sparkle" -Xlinker -rpath -Xlinker @executable_path/../Frameworks)
+fi
 bundle_id=org.dockdock.launcher
 default_output=dist/DockDock.app
 if [[ "$mode" == debug ]]; then
@@ -44,9 +51,34 @@ if [[ "$mode" == debug ]]; then
     plutil -replace CFBundleName -string "DockDock Debug" "$bundle/Contents/Info.plist"
     plutil -replace CFBundleDisplayName -string "DockDock Debug" "$bundle/Contents/Info.plist"
 fi
-cp LICENSE "$bundle/Contents/Resources/"
+cp LICENSE Resources/Themes.json "$bundle/Contents/Resources/"
 cp "$bin" "$bundle/Contents/MacOS/DockDock"
-codesign --force --sign "$identity" --timestamp=none "$bundle"
+if [[ "${SPARKLE:-0}" = 1 ]];then
+    otool -L "$bundle/Contents/MacOS/DockDock" | grep 'Sparkle.framework/' >/dev/null
+fi
+sign_args=(--force --sign "$identity" --timestamp=none)
+if [[ -n "${DEVELOPER_ID:-}" ]];then
+    [[ "$DEVELOPER_ID" =~ ^[0-9A-Fa-f]{40}$ && "$mode" == release && "$app" != /Applications/* ]]
+    security find-identity -v -p codesigning | awk '/"Developer ID Application: / {print $2}' | grep -Fxiq "$DEVELOPER_ID"
+    sign_args=(--force --sign "$DEVELOPER_ID" --options runtime --timestamp)
+fi
+if [[ "${SPARKLE:-0}" = 1 ]];then
+    mkdir -p "$bundle/Contents/Frameworks"
+    framework="$bundle/Contents/Frameworks/Sparkle.framework"
+    ditto .local/sparkle/Sparkle.framework "$framework"
+    cp .local/sparkle/LICENSE "$bundle/Contents/Resources/LICENSE-Sparkle"
+    for part in XPCServices/Downloader.xpc XPCServices/Installer.xpc Autoupdate Updater.app;do
+        codesign "${sign_args[@]}" "$framework/Versions/B/$part"
+    done
+    codesign "${sign_args[@]}" "$framework"
+    plutil -insert SUPublicEDKey -string "$SPARKLE_PUBLIC_KEY" "$bundle/Contents/Info.plist"
+    plutil -insert SUFeedURL -string 'https://github.com/erenergul/dockdock/releases/latest/download/appcast.xml' "$bundle/Contents/Info.plist"
+    plutil -insert SUEnableAutomaticChecks -bool true "$bundle/Contents/Info.plist"
+fi
+if [[ -n "${DEVELOPER_ID:-}" ]];then
+    sign_args+=(--entitlements Resources/Distribution.entitlements)
+fi
+codesign "${sign_args[@]}" "$bundle"
 codesign --verify --strict --all-architectures "$bundle"
 lipo -archs "$bundle/Contents/MacOS/DockDock"
 

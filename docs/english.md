@@ -13,7 +13,7 @@
 
 ## Widgets
 
-Pick from 42 built-in widgets. Start a focus session, check the time in another city or see how much Codex quota remains.
+Pick from 50 built-in widgets. Start a focus session, check the time in another city or see how much Codex quota remains.
 
 <p align="center">
   <img src="gallery/focus.png" width="32%" alt="25-minute focus timer">
@@ -44,6 +44,10 @@ id="REPLACE_WITH_WIDGET_UUID"
 
 </details>
 
+## Utilities
+
+Read a local Git branch and changes, inspect local Docker containers, open localhost services or launch saved SSH destinations in Terminal. API Monitor checks HTTPS endpoints with HEAD while the card is open. Use OCR to copy text from a screen region, drop files onto AirDrop, and check AirPods battery levels. Choose **Island → System indicators** to show transfers, sound output, network rates and estimated device activity.
+
 ## Assistant
 
 Press and release **⌥ Option twice** or choose **DockDock → Talk to Doki** in the menu bar. Allow microphone and speech recognition access when asked. Select your speech language in the Assistant panel. Wait for the red dot and **Listening**, then say “Start focus 25”. The Island shows the waveform and transcript. Pause to submit, press the red stop button to finish immediately, or click **×** to cancel. Simple commands run automatically. Multi-step plans and Mac commands triggered by “Hey Doki” require confirmation.
@@ -53,6 +57,8 @@ Press and release **⌥ Option twice** or choose **DockDock → Talk to Doki** i
 </p>
 
 In **Settings → Doki**, you can disable double Option, enable spoken results or turn on **Wake with “Hey Doki”**. Both voice options are off by default. Wake mode keeps the microphone active in the background. The menu bar shows an orange microphone while waiting and a red waveform during commands. Closing the Island resumes waiting. Choose **Turn off Hey Doki** in the menu bar to stop. Doki pauses on screen lock, uses on-device speech recognition and does not save audio.
+
+Use **Settings → Doki** to choose a voice, speed, model or personal command with up to five steps. Optional memory keeps three short exchanges in RAM for ten minutes. Say “Look at my screen” followed by a question to request a single window snapshot. Window capture and cloud requests require explicit approval. Use **Voice** and say “Yes, proceed” for eligible local plans.
 
 Open **DockDock → Assistant…** from the menu bar or enable **Assistant shortcut** in Settings for **⌃⌥A**. Type “Start focus 25” or “Open Safari”. You can also dictate, review the transcript and submit. Mac commands work without a model.
 

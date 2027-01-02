@@ -207,6 +207,20 @@ struct Surface: View {
                 shape.inset(by: 3).strokeBorder(.white.opacity(0.82), lineWidth: 2)
             case .liquidGlass:
                 GlassPane(shape: shape)
+                if !solid {
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.51), .cyan.opacity(0.1), .clear, .white.opacity(0.26)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    shape.fill(
+                        RadialGradient(
+                            colors: [.white.opacity(0.11), .cyan.opacity(0.035), .clear], center: hoverPoint,
+                            startRadius: 1, endRadius: 127))
+                    shape.inset(by: 1.2).strokeBorder(
+                        RadialGradient(
+                            colors: [.white.opacity(0.47), .clear], center: hoverPoint, startRadius: 5,
+                            endRadius: 101), lineWidth: 1.5)
+                }
             case .glass, .frost:
                 Backdrop().clipShape(shape)
                 shape.fill(theme == .glass ? .black.opacity(0.34) : .white.opacity(0.76))

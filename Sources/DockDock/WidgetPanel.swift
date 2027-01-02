@@ -395,7 +395,9 @@ final class WidgetPanel {
         dismiss(immediately: store.config.panelStyle != .liquid)
         let edge = store.config.edge
         let assistant = widget == .tool(.assistant)
-        sensitive = assistant || widget == .tool(.camera) || widget == .tool(.web)
+        sensitive =
+            [.tool(.git), .tool(.ssh), .tool(.api), .tool(.ocr), .tool(.docker), .tool(.airdrop)].contains(
+                widget) || assistant || widget == .tool(.camera) || widget == .tool(.web)
         let style = assistant ? PanelStyle.floating : store.config.panelStyle ?? .joined
         closeDuration = style.closeDuration
         let state = Expansion()

@@ -42,6 +42,12 @@ struct DockDock {
             return
         }
         let app = NSApplication.shared
+        if args.contains("--doki-self-test") {
+            let test = DokiSelfTest()
+            test.run()
+            withExtendedLifetime(test) { app.run() }
+            return
+        }
         if args.contains("--voice-status") {
             print(Doki.accessSummary)
             return
@@ -127,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private var island: IslandController?
     private var status: NSStatusItem!
+    private var welcome: NSWindow?
     private var settings: NSWindow!
     private var panel: NSPanel!
     private let decoration = Decoration()
@@ -218,6 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         configureShortcut()
         position()
         setupDoki(preview: preview)
+        if !preview { ReleaseMonitor.shared.start() }
         if !preview { updateTools() }
         if CommandLine.arguments.contains("--gallery") {
             store.page = 1
@@ -227,6 +235,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             showEditor()
         } else if CommandLine.arguments.contains("--themes") {
             showThemes()
+        } else if !preview && store.firstRun && !UserDefaults.standard.bool(forKey: "welcome.seen") {
+            showWelcome()
         } else if store.error != nil || store.config.openEditorOnLaunch == true {
             showEditor()
         }
@@ -264,9 +274,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if self.ticks.isMultiple(of: self.store.config.sampleSeconds ?? 2) {
                     let spaces = self.displayedSpaces
                     let gallery = self.settings.isVisible && self.store.page == 1
-                    if gallery || spaces.contains(where: { $0.needsMetrics }) {
+                    let network = self.store.config.islandEnabled != false && self.store.signals.network
+                    if gallery || network || spaces.contains(where: { $0.needsMetrics }) {
                         self.store.metrics.sample(
-                            includeNetwork: gallery || spaces.contains { $0.needsNetworkRates })
+                            includeNetwork: gallery || network || spaces.contains { $0.needsNetworkRates })
                     }
                 }
                 if !preview && self.ticks % 2 == 0
@@ -311,6 +322,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     do {
                         try FileManager.default.createDirectory(
                             atPath: ".local", withIntermediateDirectories: true)
+                        if CommandLine.arguments.contains("--onboarding-demo") {
+                            showWelcome()
+                            guard let window = welcome else { throw PreviewFailure.render }
+                            try await save(window, "next-welcome")
+                            window.close()
+                            store.page = 3
+                            try await save(settings, "next-settings")
+                            store.page = 2
+                            try await save(settings, "next-themes")
+                            guard GalleryDesign.bundled.count >= 6 else { throw PreviewFailure.render }
+                            print("Welcome, permissions, settings and gallery verified")
+                            NSApp.terminate(nil)
+                            return
+                        }
                         if CommandLine.arguments.contains("--glass-demo") {
                             store.config.active.widgets = [.focus, .clock, .quick]
                             store.config.active.theme = .liquidGlass
@@ -861,6 +886,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(
             withTitle: DockTool.assistant.title + "…", action: #selector(openVoicePanel), keyEquivalent: ""
         ).target = self
+        menu.addItem(
+            withTitle: tr("Kurulum rehberi…", "Setup guide…", "Guía de inicio…"),
+            action: #selector(showWelcome), keyEquivalent: ""
+        ).target = self
+        let release =
+            ReleaseMonitor.shared.available.map { "DockDock " + $0 + " ↗" }
+            ?? tr("Güncellemeleri denetle…", "Check for updates…", "Buscar actualizaciones…")
+        menu.addItem(withTitle: release, action: #selector(checkUpdate), keyEquivalent: "").target = self
         if store.doki.panelVisible {
             menu.addItem(
                 withTitle: tr("Doki’yi kapat", "Dismiss Doki", "Cerrar Doki"), action: #selector(cancelDoki),
@@ -1035,6 +1068,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         settings.makeKeyAndOrderFront(nil)
+    }
+    @objc private func checkUpdate() {
+        #if !canImport(Sparkle)
+            store.page = 3
+            showEditor()
+        #endif
+        ReleaseMonitor.shared.check()
+    }
+    @objc private func showWelcome() {
+        if welcome == nil {
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 492, height: 410), styleMask: [.titled, .closable],
+                backing: .buffered, defer: false)
+            window.title = "DockDock"
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.isReleasedWhenClosed = false
+            window.contentView = NSHostingView(
+                rootView: Welcome(store: store) { [weak window] in window?.close() })
+            window.center()
+            welcome = window
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(endWelcome), name: NSWindow.willCloseNotification, object: window)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        welcome?.makeKeyAndOrderFront(nil)
+    }
+    @objc private func endWelcome() {
+        UserDefaults.standard.set(true, forKey: "welcome.seen")
+        welcome = nil
     }
     @objc private func showThemes() {
         store.page = 2

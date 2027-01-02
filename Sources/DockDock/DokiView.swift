@@ -88,6 +88,13 @@ struct DokiView: View {
                         }
                     }.frame(height: 76)
                     HStack {
+                        if doki.voiceApproval {
+                            Button {
+                                doki.listenForDecision()
+                            } label: {
+                                Label(tr("Sesle", "Voice", "Voz"), systemImage: "mic.fill")
+                            }.foregroundStyle(.cyan)
+                        }
                         Button(tr("Vazgeç", "Dismiss", "Cancelar")) { doki.cancel() }.padding(.horizontal, 16)
                         Button(tr("Onayla ve çalıştır", "Approve and run", "Aprobar y ejecutar")) {
                             doki.confirm()
@@ -163,6 +170,7 @@ struct DokiSettings: View {
                 )
             )
             .foregroundStyle(.secondary).font(.caption).fixedSize(horizontal: false, vertical: true)
+            DokiOptions(doki: doki)
             if doki.wakeEnabled {
                 Label(
                     doki.waiting
