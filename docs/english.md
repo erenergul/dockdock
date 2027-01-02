@@ -13,7 +13,7 @@
 
 ## Widgets
 
-Pick from 26 built-in widgets. Start a focus session, check the time in another city or see how much Codex quota remains.
+Pick from 42 built-in widgets. Start a focus session, check the time in another city or see how much Codex quota remains.
 
 <p align="center">
   <img src="gallery/focus.png" width="32%" alt="25-minute focus timer">
@@ -32,7 +32,7 @@ Pick from 26 built-in widgets. Start a focus session, check the time in another 
 <details>
 <summary>Send a build update from Terminal</summary>
 
-Create a Status card under **Widgets → New widget** and copy its sample command. The app accepts a status, a short message and an optional percentage. It never runs code from the card.
+Create a Status card under **Widgets → New widget** and copy its sample command. The app accepts a status, a short message and an optional percentage. The Status widget never runs code from the card.
 
 ```sh
 dockdock="/Applications/DockDock.app/Contents/MacOS/DockDock"
@@ -44,9 +44,19 @@ id="REPLACE_WITH_WIDGET_UUID"
 
 </details>
 
+## Assistant
+
+Open **DockDock → Assistant…** from the menu bar or enable **Assistant shortcut** in Settings for **⌃⌥A**. Type “Start focus 25” or “Open Safari”. You can also dictate, review the transcript and submit. Mac commands work without a model.
+
+<p align="center">
+  <img src="gallery/assistant.png" width="500" alt="Assistant command panel with Turkish examples">
+</p>
+
+**Ask AI** supports Apple Intelligence on compatible Macs, a local Ollama or LM Studio server, or an API key for OpenAI, Anthropic or Gemini. **Screen guide** uses a single snapshot of the window you select. A suggested target can be highlighted. To press it, verify the accessible control and confirm its label. DockDock checks it again before pressing.
+
 ## Themes
 
-Choose a theme and icon pack for each workspace. Eight of the 15 themes include animated scenes.
+Choose a theme and icon pack for each workspace. Thirteen of the 25 themes include animated scenes.
 
 With **Liquid Glass**, adjust the transparency of the Dock and its panels while keeping icons and text sharp.
 
@@ -64,7 +74,7 @@ With **Liquid Glass**, adjust the transparency of the Dock and its panels while 
 | ![Vinyl](gallery/studio.jpg) | ![Eclipse](gallery/eclipse.jpg) |
 
 <details>
-<summary>Show the other 10 themes</summary>
+<summary>Kelp, Cinder and eight more themes</summary>
 
 | Kelp | Cinder |
 | :---: | :---: |
@@ -79,6 +89,14 @@ With **Liquid Glass**, adjust the transparency of the Dock and its panels while 
 | ![Twilight](gallery/dusk.jpg) | ![Frost](gallery/frost.jpg) |
 
 </details>
+
+| Neon Rain | Deep Space |
+| :---: | :---: |
+| ![Neon Rain](gallery/neonRain.png) | ![Deep Space](gallery/deepSpace.png) |
+| **Forest** | **Ocean** |
+| ![Forest](gallery/forest.png) | ![Ocean](gallery/ocean.png) |
+
+Try Lo-Fi Room, Pure Glass, Holographic, Retro Mac, Monochrome or Dynamic. **Theme workshop** lets you customize a gradient, corners, shadow and transparency. Export the look as JSON. Importing also applies the motion setting across workspaces.
 
 ## DockDock Island
 
@@ -120,6 +138,10 @@ open dist/DockDock.app
 ## Privacy
 
 Window previews use Screen Recording. Accessibility enables individual window actions. Player controls may require Automation. Enable calendar and reminder access only if you use those integrations.
+
+Dictation requires on-device speech recognition and microphone access. The camera mirror previews video while open. Optional daily usage tracking stores app names and estimated times locally. Turn it off to clear the counters. Public repository checks contact GitHub. Website and connection checks send HTTPS requests to the entered address. The web card runs your own HTML, CSS and JavaScript on demand.
+
+Cloud models receive the prompt and any selected window snapshot when you explicitly share them. API calls may incur charges. Keys are stored in Keychain. The Apple model uses locally recognized window text. For local servers, check the selected model’s own data settings.
 
 Active task titles can appear on screen. Before sharing your display, hide titles in Island settings and disable the corresponding Dock widgets. Clipboard history is off by default. If enabled, it keeps up to 20 items in memory. Notes and local tasks are stored as plain text. Weather sends the selected city and coordinates to Open-Meteo. Market charts send the selected symbol and period to Yahoo Finance.
 

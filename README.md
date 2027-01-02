@@ -13,7 +13,7 @@
 
 ## Widget’lar
 
-26 hazır widget arasından seçim yap. Bir odak oturumu başlat, farklı şehirlerde saati kontrol et veya Codex’te kalan kotanı gör.
+42 hazır widget arasından seçim yap. Bir odak oturumu başlat, farklı şehirlerde saati kontrol et veya Codex’te kalan kotanı gör.
 
 <p align="center">
   <img src="docs/gallery/focus.png" width="32%" alt="25 dakikalık odak sayacı">
@@ -27,6 +27,8 @@
   <img src="docs/gallery/color.png" width="32%" alt="HEX renk seçici">
 </p>
 
+GitHub’da son derlemeyi ve açık PR’ları gör. Ekranın bir bölümünü kaydet, mikrofonu değiştir, Apple Kestirmeleri’ni çalıştır veya bir sitenin yanıt süresini ölç.
+
 **Kendi widget’ını oluştur.** Proje dosyalarını ve bağlantılarını tek kartta topla, teslim tarihine geri sayım ekle veya CPU ve bellek kullanımını aynı kartta izle. [Durum widget’ı](docs/kullanim.md#durum-widgetı) ile kendi betiğinden ilerleme yüzdesi ve sonuç gönder.
 
 <details>
@@ -38,11 +40,31 @@
 
 </details>
 
-[Tüm widget’lar](docs/kullanim.md#26-yerleşik-widget) · [Özel widget oluşturma](docs/kullanim.md#özel-widgetlar)
+[Tüm widget’lar](docs/kullanim.md#42-yerleşik-widget) · [Özel widget oluşturma](docs/kullanim.md#özel-widgetlar)
+
+## Asistan
+
+Menü çubuğunda **DockDock → Asistan…** ile aç. “25 dakika odak başlat” veya “Safari ve Codex’i yan yana aç” yaz. Mikrofonla da söyleyebilirsin. Komutu gözden geçirip gönder.
+
+<p align="center">
+  <img src="docs/gallery/assistant.png" width="500" alt="Türkçe komut örnekleri ve mikrofon düğmesiyle Asistan paneli">
+</p>
+
+**Ekran rehberi** için bir pencere seç ve aradığın düğmeyi sor. Asistan hedefi işaretleyebilir. Bir düğmeye basmadan önce adını görüp onay verirsin. [Komutlar ve model seçimi](docs/kullanim.md#asistan)
 
 ## Temalar
 
-Her çalışma alanına ayrı bir tema ve simge paketi seç. 15 temanın sekizinde hareketli sahneler var.
+Her çalışma alanına ayrı bir tema ve simge paketi seç. 25 temanın 13’ünde hareketli sahneler var.
+
+**Tema atölyesi** ile iki renk, köşe yuvarlaklığı, gölge ve şeffaflık seç. Görünümünü JSON dosyası olarak paylaş.
+
+| Neon Yağmur | Derin Uzay |
+| :---: | :---: |
+| ![Neon Yağmur](docs/gallery/neonRain.png) | ![Derin Uzay](docs/gallery/deepSpace.png) |
+| **Orman** | **Okyanus** |
+| ![Orman](docs/gallery/forest.png) | ![Okyanus](docs/gallery/ocean.png) |
+
+Lo-Fi Oda, Duru Cam, Holografik, Retro Mac ve Tek Renk seçeneklerini de deneyebilirsin. **Dinamik** tema, günün saatine ve masaüstü resminin rengine uyum sağlar.
 
 **Liquid Glass** temasında Dock ve açılan panellerin şeffaflığını ayarla. Simgeler ve yazılar net kalır.
 
@@ -60,7 +82,7 @@ Her çalışma alanına ayrı bir tema ve simge paketi seç. 15 temanın sekizin
 | ![Plak](docs/gallery/studio.jpg) | ![Tutulma](docs/gallery/eclipse.jpg) |
 
 <details>
-<summary>Diğer 10 temayı göster</summary>
+<summary>Yosun, Köz ve sekiz tema daha</summary>
 
 | Yosun | Köz |
 | :---: | :---: |

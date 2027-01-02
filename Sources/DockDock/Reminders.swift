@@ -58,7 +58,7 @@ import SwiftUI
         items = []
         ready = false
     }
-    func add(_ title: String) -> Bool {
+    func add(_ title: String, minuteOfDay: Int? = nil) -> Bool {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, ready, let calendar = events.defaultCalendarForNewReminders() else {
             message = tr(
@@ -69,6 +69,15 @@ import SwiftUI
         let item = EKReminder(eventStore: events)
         item.calendar = calendar
         item.title = name
+        if let minuteOfDay {
+            let match = DateComponents(hour: minuteOfDay / 60, minute: minuteOfDay % 60)
+            guard (0..<1440).contains(minuteOfDay),
+                let date = Calendar.current.nextDate(after: .now, matching: match, matchingPolicy: .nextTime)
+            else { return false }
+            item.dueDateComponents = Calendar.current.dateComponents(
+                [.year, .month, .day, .hour, .minute], from: date)
+            item.addAlarm(EKAlarm(absoluteDate: date))
+        }
         return save(item)
     }
     func complete(_ item: EKReminder) {

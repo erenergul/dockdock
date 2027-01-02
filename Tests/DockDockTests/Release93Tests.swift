@@ -219,8 +219,8 @@ final class Release93Tests: XCTestCase {
         XCTAssertEqual(profile.meals, 5)
         XCTAssertEqual(
             try JSONDecoder().decode(PetProgress.self, from: JSONEncoder().encode(profile)), profile)
-        XCTAssertEqual(Theme.allCases.count, 15)
-        XCTAssertEqual(Theme.allCases.filter(\.illustrated).count, 8)
+        XCTAssertEqual(Theme.allCases.count, 25)
+        XCTAssertEqual(Theme.allCases.filter(\.illustrated).count, 13)
     }
     func testLocalUpgradeReadOnly() throws {
         guard let path = ProcessInfo.processInfo.environment["DOCKDOCK_TEST_UPGRADE"] else {

@@ -2,7 +2,10 @@ import SwiftUI
 
 extension Theme {
     var illustrated: Bool {
-        [.aurora, .pixel, .blossom, .studio, .kelp, .eclipse, .cinder, .alpine].contains(self)
+        [
+            .neonRain, .lofiRoom, .deepSpace, .ocean, .forest, .aurora, .pixel, .blossom, .studio, .kelp,
+            .eclipse, .cinder, .alpine,
+        ].contains(self)
     }
     func height(icon: CGFloat) -> CGFloat {
         guard illustrated else { return 0 }
@@ -24,6 +27,7 @@ struct Canopy: View {
                 guard size.width > 0, size.height > 0 else { return }
                 let scene = SceneDrawing(width: size.width, height: size.height, time: t)
                 switch theme {
+                case .neonRain, .lofiRoom, .deepSpace, .ocean, .forest: scene.extended(theme, &context)
                 case .aurora: scene.aurora(&context)
                 case .blossom: scene.blossom(&context)
                 case .pixel: scene.skyline(&context)

@@ -112,6 +112,7 @@ final class Store: ObservableObject {
     var activity = PetActivity()
     let icons = CustomIcons()
     var history = ClipHistory()
+    var tools = ToolState()
     var metrics = SystemMetrics()
     let cards = WidgetPanel()
     var folderSource: CGRect?
@@ -140,9 +141,11 @@ final class Store: ObservableObject {
     // the old streams immediately and let the next hover request fresh windows.
     func endWindowPreviews() {
         peek.close()
-        guard popover == Widget.windows.rawValue else { return }
+        guard let popover,
+            [Widget.windows, .tool(.assistant), .tool(.camera), .tool(.web)].map(\.rawValue).contains(popover)
+        else { return }
         cards.dismiss(immediately: true)
-        popover = nil
+        self.popover = nil
     }
 
     func toggleCard(_ widget: Widget) {

@@ -7,7 +7,7 @@ extension Widget {
         case .audio, .folders, .reminders: 2.85
         case .codex: 3.35
         case .antigravity: 3.55
-        case .custom, .music, .date, .developers: 2.95
+        case .tool, .custom, .music, .date, .developers: 2.95
         case .clock, .focus, .downloads, .note, .color, .disk: 2.05
         case .water, .quick, .shelf: 2.55
         case .weather, .network, .clipboard, .windows: 2.05
@@ -18,6 +18,7 @@ extension Widget {
     }
     var accent: Color {
         switch self {
+        case .tool(let tool): tool.tint
         case .claude: Color(hex: 0xff996e)
         case .reminders: Color(hex: 0x72dfa0)
         case .audio: Color(hex: 0xe6abff)
@@ -134,6 +135,8 @@ struct Tile: View {
                 PersonalFace(
                     item: custom, size: size, vertical: vertical, now: now, metrics: store.metrics
                 )
+            } else if case .tool(let tool) = widget {
+                ToolFace(tool: tool, state: store.tools, size: size, vertical: vertical)
             } else if widget == .audio {
                 OutputFace(audio: store.audio, vertical: vertical, size: size)
             } else if widget == .reminders {
@@ -165,7 +168,7 @@ struct Tile: View {
 
     private func shortValue(_ now: Date) -> String {
         switch widget {
-        case .custom, .codex, .antigravity, .claude, .audio, .reminders: ""
+        case .tool, .custom, .codex, .antigravity, .claude, .audio, .reminders: ""
         case .folders: tr("Aç", "Open", "Abrir")
         case .developers: String(store.developers.count)
         case .clipboard: tr("Pano", "Clips", "Recortes")
@@ -200,7 +203,8 @@ struct Tile: View {
     }
     @ViewBuilder private func face(_ now: Date) -> some View {
         switch widget {
-        case .custom, .cpu, .rings, .network, .codex, .antigravity, .claude, .reminders, .audio: EmptyView()
+        case .tool, .custom, .cpu, .rings, .network, .codex, .antigravity, .claude, .reminders, .audio:
+            EmptyView()
         case .folders:
             Image(systemName: widget.symbol).font(.system(size: size * 0.48)).foregroundStyle(widget.accent)
             VStack(alignment: .leading, spacing: 2) {

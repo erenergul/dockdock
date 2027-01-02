@@ -174,6 +174,7 @@ struct DockBar: View {
     @State private var fraction: Double = 0
     @State private var target: String?
     @State private var resizing: Double?
+    @State private var shine: UnitPoint = .center
     @State private var overTrash = false
     private var space: Space { store.config.active }
     private var edge: Edge { preview ? .bottom : store.config.edge }
@@ -298,7 +299,8 @@ struct DockBar: View {
         .foregroundStyle(space.theme.ink)
         .background(
             Surface(
-                theme: space.theme, radius: m.size * 0.4, junction: preview ? nil : store.cards.junction)
+                theme: space.theme, radius: m.size * 0.4, junction: preview ? nil : store.cards.junction,
+                finish: space.customFinish, hoverPoint: shine)
         )
         .overlay(alignment: .top) {
             if preview && (space.theme.illustrated || (space.pet ?? .off) != .off) {
@@ -314,6 +316,14 @@ struct DockBar: View {
         }
         .environment(\.dockTransparency, space.transparency)
         .environment(\.colorScheme, space.theme == .frost ? .light : .dark)
+        .onContinuousHover { phase in
+            guard space.theme == .holo && !reduceMotion && store.config.themeMotion != false else { return }
+            if case .active(let point) = phase {
+                shine = UnitPoint(x: point.x / max(1, frame.width), y: point.y / max(1, frame.height))
+            } else {
+                shine = .center
+            }
+        }
         .onHover { if !$0 { hover = nil } }
     }
 
@@ -395,7 +405,10 @@ struct DockBar: View {
             }
             Menu(tr("Tema", "Theme", "Tema")) {
                 ForEach(Theme.allCases, id: \.self) { theme in
-                    Button(theme.title) { store.config.active.theme = theme }
+                    Button(theme.title) {
+                        store.config.active.customFinish = nil
+                        store.config.active.theme = theme
+                    }
                 }
             }
             Button(tr("Çık", "Quit", "Salir")) { NSApp.terminate(nil) }

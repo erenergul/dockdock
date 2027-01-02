@@ -23,7 +23,7 @@ enum SoundHardware {
         guard AudioObjectGetPropertyData(object, &address, 0, nil, &size, &value) == noErr else { return nil }
         return value
     }
-    static func outputs() -> [Output] {
+    static func outputs(input: Bool = false) -> [Output] {
         var address = property(kAudioHardwarePropertyDevices)
         var size: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr, size > 0 else {
@@ -33,6 +33,7 @@ enum SoundHardware {
         guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids) == noErr else { return [] }
         return ids.compactMap { id in
             var streams = property(kAudioDevicePropertyStreams, output: true)
+            if input { streams.mScope = kAudioDevicePropertyScopeInput }
             var bytes: UInt32 = 0
             guard AudioObjectGetPropertyDataSize(id, &streams, 0, nil, &bytes) == noErr, bytes > 0,
                 read(id, kAudioDevicePropertyDeviceIsAlive) == 1

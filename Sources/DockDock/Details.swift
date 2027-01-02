@@ -10,7 +10,7 @@ struct Details: View {
 
     var body: some View {
         let custom = store.config.active.creation(widget)
-        let theme = store.config.active.theme
+        let theme = widget == .tool(.assistant) ? Theme.liquidGlass : store.config.active.theme
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Image(systemName: custom?.kind.symbol ?? widget.symbol).font(
@@ -32,6 +32,7 @@ struct Details: View {
                 }.buttonStyle(.plain)
             }
             switch widget {
+            case .tool(let tool): ToolPanel(tool: tool, store: store)
             case .custom:
                 if let custom { PersonalPanel(item: custom, store: store, metrics: store.metrics) }
             case .audio: AudioPanel(audio: store.audio)
@@ -179,7 +180,7 @@ struct Details: View {
                 }.buttonStyle(.plain)
             }
         }.frame(
-            width: widget == .date
+            width: widget == .date || widget == .tool(.assistant) || widget == .tool(.markets)
                 ? 464
                 : [.clipboard, .windows, .shelf, .folders, .audio, .reminders].contains(widget) ? 364 : 300
         )

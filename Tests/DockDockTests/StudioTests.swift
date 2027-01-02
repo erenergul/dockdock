@@ -11,7 +11,7 @@ final class StudioTests: XCTestCase {
             "downloads", "color", "note", "disk", "cpu", "rings", "network", "clipboard", "windows",
             "developers", "codex", "antigravity", "shelf", "reminders", "audio", "claude", "folders",
         ]
-        let encoded = try JSONEncoder().encode(names)
+        let encoded = try JSONEncoder().encode(names + DockTool.allCases.map(\.rawValue))
         XCTAssertEqual(try JSONDecoder().decode([Widget].self, from: encoded), Widget.allCases)
         XCTAssertEqual(try JSONEncoder().encode(Widget.allCases), encoded)
         XCTAssertNil(Widget(rawValue: "custom:bogus"))

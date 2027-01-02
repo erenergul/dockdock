@@ -205,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             island = IslandController(store: store, status: status)
             store.openIsland = { [weak self] in self?.openIsland() }
         }
+        store.tools.observeUsage()
         configureShortcut()
         position()
         if !preview { updateTools() }
@@ -228,6 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.ticks += 1
+                if !preview && self.ticks.isMultiple(of: 5) { self.store.tools.tick() }
                 // Some video players enter full screen without switching Spaces.
                 if !preview, self.refreshFullScreenDisplays() { self.position() }
                 self.island?.tick()
@@ -650,7 +652,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func runShortcut(_ id: UInt32) {
         guard registeredKeys[id] != nil else { return }
-        if id == 22 {
+        if id == 23 {
+            showCard(.tool(.assistant))
+        } else if id == 22 {
             guard !hiddenByFullScreen else { return }
             if store.hidden { store.hidden = false }
             concealed = false
@@ -754,6 +758,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.mainMenu = mainMenu
     }
 
+    @objc private func openVoicePanel() { showCard(.tool(.assistant)) }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         menu.addItem(
@@ -765,6 +771,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             withTitle: tr("Temalar…", "Themes…", "Temas…"), action: #selector(showThemes), keyEquivalent: ""
         ).target =
             self
+        menu.addItem(
+            withTitle: DockTool.assistant.title + "…", action: #selector(openVoicePanel), keyEquivalent: ""
+        ).target = self
         if store.config.islandEnabled != false {
             menu.addItem(
                 withTitle: tr("Çentiği aç", "Open Island", "Abrir isla"), action: #selector(openIsland),
@@ -1429,8 +1438,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             print("Verified widgets", Widget.allCases.count)
             store.page = 3
             try await save(settings, "settings93")
-            for theme in [Theme.kelp, .cinder, .eclipse, .alpine] {
+            for theme in Theme.allCases {
                 store.config.active.theme = theme
+                if [
+                    .neonRain, .lofiRoom, .deepSpace, .ocean, .forest, .mono, .holo, .classic, .pure,
+                    .dynamic,
+                ].contains(theme) {
+                    try await save(panel, "surface-" + theme.rawValue)
+                }
+                guard theme.illustrated else { continue }
                 guard let scene = panel.childWindows?.first(where: { $0.ignoresMouseEvents && $0.isVisible }),
                     scene.frame.maxY > panel.frame.maxY
                 else { throw PreviewFailure.decoration }

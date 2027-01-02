@@ -378,11 +378,13 @@ struct Editor: View {
                         .monospacedDigit().frame(width: 55, alignment: .trailing)
                 }.padding(14).background(Color.panel, in: RoundedRectangle(cornerRadius: 12))
             }
+            ThemeWorkshop(store: store)
             IconOptions(store: store)
             CompanionOptions(store: store)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 154), spacing: 16)], spacing: 16) {
                 ForEach(Theme.allCases, id: \.self) { theme in
                     Button {
+                        store.config.active.customFinish = nil
                         store.config.active.theme = theme
                     } label: {
                         VStack(alignment: .leading, spacing: 9) {
@@ -457,6 +459,10 @@ struct Editor: View {
             IslandSettings(store: store)
             PreviewOptions(store: store)
             PanelChoices(store: store)
+            Toggle(
+                tr("Asistan kısayolu", "Assistant shortcut", "Atajo del asistente"),
+                isOn: Binding(
+                    get: { store.config.voiceShortcut == true }, set: { store.config.voiceShortcut = $0 }))
             WidgetPreferences(store: store)
             Divider()
             Picker(tr("Ekran", "Display", "Pantalla"), selection: $store.config.displayID) {

@@ -12,10 +12,45 @@
 - Uygulama simgesine sağ tıklayarak sabitlemeyi kaldırabilir, çalışan uygulamayı gizleyebilir veya kapatabilirsin. Sabitlemeyi kaldırmak diskte dosya silmez. Açık uygulamalar ayrı grupta görünebilir.
 - **Tam ekranda DockDock’u gizle** varsayılan olarak açıktır. Tam ekrana geçtiğinde o ekrandaki panel ve çentik gizlenir. Çıktığında masaüstü için seçtiğin görünürlük ayarı yeniden geçerli olur. Otomatik gizleme ayrı bir ayardır ve varsayılan olarak kapalıdır.
 - Paneldeki ince ayırıcıları sürükleyerek simgeleri boyutlandır. Sağ tık menüsüyle konumu, büyütmeyi ve otomatik gizlemeyi ayarla. Panel sığmadığında önce simgeler küçülür, sonra kaydırma devreye girer.
-- **Temalar** bölümünde alan başına 15 görünümden birini seç. **Liquid Glass** seçiliyken üstteki **Şeffaflık** sürgüsü Dock ve panellerin arka planını değiştirir. Her çalışma alanı kendi ayarını hatırlar. macOS’ta saydamlığı azaltma açıkken arka plan opak kalır. Piksel ve Plak temalarında bazı uygulamalar için özel çizimler bulunur. Diğer uygulamalar kendi simgelerini kullanır.
+- **Temalar** bölümünde alan başına 25 görünümden birini seç. **Liquid Glass** seçiliyken üstteki **Şeffaflık** sürgüsü Dock ve panellerin arka planını değiştirir. Her çalışma alanı kendi ayarını hatırlar. macOS’ta saydamlığı azaltma açıkken arka plan opak kalır. Piksel ve Plak temalarında bazı uygulamalar için özel çizimler bulunur. Diğer uygulamalar kendi simgelerini kullanır.
 - **Ayarlar** tüm alanların ekranını, kenarını, boşluğunu ve büyütmesini yönetir. Otomatik gizlemede imleci seçilen kenarın ortasına götür. Tek ekranı veya her ekranda ayrı bir paneli seçebilirsin. macOS Dock’unu otomatik gizlemek için aynı sayfadaki sistem ayarları bağlantısını kullanabilirsin.
 
 ![DockDock widget galerisi](dockdock.png)
+
+## Tema atölyesi
+
+**Temalar → Tema atölyesi → Özel yüzey** altında başlangıç ve bitiş renklerini seç. Köşe, gölge ve şeffaflığı canlı önizlemede ayarla. Özel yüzeyi kapatmak bu alandaki renk ve biçim ayarlarını sıfırlar.
+
+**Paylaş…** tema adını, yüzeyi, cam şeffaflığını ve hareket tercihini bir JSON dosyasına kaydeder. Sabitlenmiş uygulamalar, notlar ve hesap bilgileri bu dosyaya girmez. **İçe aktar** seçili çalışma alanının görünümünü değiştirir. Hareket tercihi tüm çalışma alanları için geçerlidir.
+
+## Asistan
+
+Menü çubuğundaki **DockDock → Asistan…** seçeneğini kullan veya **Widget’lar** bölümünden Asistan’ı sabitle. **Ayarlar → Asistan kısayolu** açılırsa varsayılan tuşlar **⌃⌥A** olur.
+
+**Mac komutu** sekmesinde yazıp Enter’a bas. Ses için dili seç, mikrofona dokun, konuşup durdur. Tanınan metni düzeltip ok düğmesine bas. Dinleme en fazla 30 saniye sürer. Mikrofon ve Konuşma Tanıma izinleriyle seçili dilde cihaz içi tanıma gerekir. Yazılı komutlar için bu izinler veya API anahtarı gerekmez.
+
+| Örnek komut | Sonuç |
+| --- | --- |
+| 25 dakika odak başlat | 1–60 dakika arası bir oturum başlatır. “Odağı duraklat” ve “Odağa devam et” ile yönet. |
+| Kod çalışma alanına geç | Kendi alanının adını kullan. |
+| Spotify’ı aç ve sesi yüzde 30 yap | Uygulamayı açar ve desteklenen sistem ses çıkışını ayarlar. |
+| Safari’yi sola al | Pencereyi sola taşır. Sağa alma, ortalama, küçültme ve ekrana sığdırma da var. |
+| Safari ve Codex’i yan yana aç | İki farklı uygulamanın pencerelerini yerleştirir. |
+| Codex limiti | Kalan kota ve etkin görevleri gösterir. Antigravity ve Claude için de deneyebilirsin. |
+| GitHub Actions neden hata verdi | GitHub kartındaki açık deponun son çalışmasına ve varsa hata açıklamalarına bakar. |
+| Yarınki toplantılarımı göster | Bağlı takvimdeki yaklaşan toplantıları listeler. |
+| Not al Sunumu kontrol et | Hızlı nota satır ekler. |
+| Hatırlat 18:30 Alışveriş | Anımsatıcılar’a kayıt ekler. Saati atlayabilirsin. |
+| Panodaki metni Türkçeye çevir | Çeviri kartını pano metniyle açar. |
+| Son PDF’i aç | İndirilenler’de en son değişen PDF’i açar. |
+| Buraya yaz Merhaba | Ön plandaki uygulamanın adını ve metni gösterir. Onaylarsan desteklenen metin alanındaki seçimi değiştirir. |
+| Aşağı kaydır | Öndeki uygulamaya kaydırma olayı gönderir. |
+
+**Yapay zekâ** sekmesinde sağlayıcıyı seç. Apple Intelligence için macOS 26 ve hazır cihaz içi model gerekir. Ollama veya LM Studio kullanıyorsan yerel sunucuyu aç ve yüklediğin modelin kimliğini yaz. OpenAI, Anthropic ve Gemini için ilgili hizmetin anahtarını kaydet. Anahtarlar macOS Anahtar Zinciri’nde saklanır. Çöp kutusu seçili sağlayıcının anahtarını siler.
+
+**Ekran rehberi** için **Pencereleri getir** düğmesine bas, bir pencere seç ve tek karelik önizlemeyi kontrol et. “Kaydet düğmesi nerede?” gibi bir soru sor. Apple modeli pencere metnini cihazda okur. Diğer sağlayıcılar için görüntü destekleyen bir model seç. **Göster** hedefi iki saniye işaretler. **Hedefi doğrula** ile denetimin adını gör. Adı doğruysa **Tıkla** düğmesine bas. Hedef doğrulanamazsa veya pencere taşınırsa pencereyi yeniden seç.
+
+Bulut sağlayıcısına soru ve varsa seçtiğin pencere görüntüsü yalnızca **paylaş ve gönder** ile iletilir. Önizlemede özel bilgi varsa göndermeden kapat. API ücreti doğabilir. Yerel sunucular için kullandığın modelin veriyi nasıl işlediğini kontrol et. Model yanıtları Mac komutu olarak çalıştırılmaz.
 
 ## DockDock Island
 
@@ -136,9 +171,9 @@ id="BURAYA_KART_KIMLIGINI_YAZ"
 "$dockdock" --widget "$id" clear
 ```
 
-Her satır ayrı bir örnektir. İlerleme 0 ile 100 arasında bir tam sayıdır. Tek satırlık metin en fazla 512 UTF-8 bayt olabilir. DockDock betik çalıştırmaz. Son mesajı ve zamanını yerel olarak `~/Library/Application Support/DockDock/WidgetStatus/` altında saklar. Bu veriler ayar yedeğine girmez. **Durumu temizle** ile son mesajı sil. Ekranda görünecek metne gizli bilgi koyma.
+Her satır ayrı bir örnektir. İlerleme 0 ile 100 arasında bir tam sayıdır. Tek satırlık metin en fazla 512 UTF-8 bayt olabilir. Durum kartı betik çalıştırmaz. Son mesajı ve zamanını yerel olarak `~/Library/Application Support/DockDock/WidgetStatus/` altında saklar. Bu veriler ayar yedeğine girmez. **Durumu temizle** ile son mesajı sil. Ekranda görünecek metne gizli bilgi koyma.
 
-## 26 yerleşik widget
+## 42 yerleşik widget
 
 | Kart | İşlev |
 | --- | --- |
@@ -162,10 +197,32 @@ Her satır ayrı bir örnektir. İlerleme 0 ile 100 arasında bir tam sayıdır.
 | CPU grafiği, sistem halkaları, ağ hızı | Son 30 işlemci örneği, işlemci ve bellek oranı, `en` ile başlayan ağ arayüzlerinde saniye başına aktarılan veri |
 | Pano geçmişi | İsteğe bağlı arama, türe göre süzme ve tekrar kopyalama |
 | Pencere değiştirici | Görünür uygulama pencereleri, sabit ve canlı önizlemeler |
+| Asistan | Yazılı ve sesli komutlar, yapay zekâya soru ve ekran rehberi |
+| GitHub | Açık deponun son Actions durumu, dört açık PR ve dört commit. Depoyu `sahip/depo` biçiminde gir. |
+| Ekran yakala | Alan, pencere veya video seçimi. Masaüstüne kaydeder. Esc ile iptal et. |
+| Bluetooth | Bağlı aygıtlar ve macOS’un bildirdiği pil yüzdeleri |
+| Mikrofon | Giriş aygıtı seçimi ve donanım destekliyorsa sesi kapatma |
+| Apple Kestirmeler | Mac’te kayıtlı kestirmeleri listele ve onaylayarak çalıştır. |
+| Mail | Gelen kutusundaki okunmamış ileti sayısı ve en fazla beş gönderen ile konu |
+| Hesap makinesi | Dört işlem |
+| Çeviri | macOS 14.4 ve üstünde sistem çevirisi. Dil paketleri gerekebilir. |
+| Bağlantı | Aynı adrese yapılan üç HTTPS isteğinin yanıt süreleri |
+| Site durumu | Girilen sitenin HTTP durum kodu ve yanıt süresi |
+| Terminal | `uptime`, `df -h /`, `sw_vers` veya `uname -m` çıktısı |
+| Piyasa | Çentikle ortak sembol listesi ve grafik |
+| Web kartı | Yerel HTML, CSS ve JavaScript düzenleyicisi. Yalnızca güvendiğin kodu kaydedip çalıştır. |
+| Uygulama süresi | Bugün önde en çok kullanılan sekiz uygulamanın tahmini süresi |
+| Ayna | Kameradan canlı önizleme. Kayıt yapmaz. |
 
 ## Gizlilik ve izinler
 
 Pencere önizlemeleri için Ekran Kaydı, tek tek pencereleri yönetmek için Erişilebilirlik izni gerekir. Takvim ve Anımsatıcılar erişimini ilgili araçlardan açabilirsin. Anımsatıcılar sekmesinde eklenen veya tamamlanan işler macOS’a kaydedilir.
+
+Ekran rehberi için Ekran Kaydı, pencere yerleşimi, metin değiştirme, kaydırma ve düğmelere basmak için Erişilebilirlik gerekir. Kamerayı Ayna kartında açabilirsin. Mail, Otomasyon izni isteyebilir.
+
+GitHub kontrolü depo adını GitHub’a gönderir. Site ve bağlantı kontrolleri yazdığın adrese HTTPS HEAD isteği yapar. Son başarılı adres ve depo adı yerel tercihlerde saklanır. Adrese parola veya erişim anahtarı ekleme. Web kartındaki kod da yerel tercihlerde tutulur.
+
+Uygulama süresi başlangıçta kapalıdır. Açıldığında DockDock çalışırken beş saniyede bir öndeki uygulamayı kontrol eder. İki dakikayı aşan hareketsizlikte süre eklemez. Adlar ve günlük toplamlar bu Mac’te kalır. Takibi kapatmak sayaçları temizler.
 
 Ayarlar `~/Library/Application Support/DockDock/config.json` içinde yerel tutulur.
 Dosya yolları ve web adresleri bu dosyada düz metindir. Kişisel ayar dosyanı hata raporlarına ekleme.

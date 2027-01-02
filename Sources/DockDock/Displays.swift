@@ -118,6 +118,7 @@ extension Store {
         assistantMonitor = root.assistantMonitor
         weather = root.weather
         media = root.media
+        tools = root.tools
         metrics = root.metrics
         history = root.history
         audio = root.audio

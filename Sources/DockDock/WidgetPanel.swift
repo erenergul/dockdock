@@ -310,7 +310,11 @@ private struct CardRoot: View {
     let resize: (CGSize) -> Void
     var body: some View {
         Details(store: store, widget: widget)
-            .modifier(PanelChrome(expansion: expansion, style: style, theme: store.config.active.theme))
+            .modifier(
+                PanelChrome(
+                    expansion: expansion, style: style,
+                    theme: widget == .tool(.assistant) ? .liquidGlass : store.config.active.theme)
+            )
             .environment(\.dockTransparency, store.config.active.transparency)
             .background {
                 GeometryReader { proxy in
@@ -368,6 +372,7 @@ final class WidgetPanel {
             card?.displayIfNeeded()
         }
     #endif
+    private var sensitive = false
     private var card: CardWindow?
     private var expansion: Expansion?
     private var local: Any?
@@ -388,7 +393,9 @@ final class WidgetPanel {
         // Let the old contour retract while the new card rises.
         dismiss(immediately: store.config.panelStyle != .liquid)
         let edge = store.config.edge
-        let style = store.config.panelStyle ?? .joined
+        let assistant = widget == .tool(.assistant)
+        sensitive = assistant || widget == .tool(.camera) || widget == .tool(.web)
+        let style = assistant ? PanelStyle.floating : store.config.panelStyle ?? .joined
         closeDuration = style.closeDuration
         let state = Expansion()
         state.edge = edge
@@ -410,7 +417,18 @@ final class WidgetPanel {
         expansion = state
         let place: (CGSize) -> Void = { [weak panel, weak self, weak state] size in
             guard let panel, panel === self?.card, size.width > 0, size.height > 0 else { return }
-            state?.place(panel, size: size, tile: tile, dock: dock, screen: screen.visibleFrame, style: style)
+            if assistant {
+                let bounds = screen.visibleFrame
+                let frame = CGRect(
+                    x: floor(bounds.midX - size.width / 2),
+                    y: max(bounds.minY, bounds.maxY - size.height - 72), width: ceil(size.width),
+                    height: ceil(size.height))
+                if state?.anchor != .top { state?.anchor = .top }
+                if panel.frame != frame { panel.setFrame(frame, display: true) }
+            } else {
+                state?.place(
+                    panel, size: size, tile: tile, dock: dock, screen: screen.visibleFrame, style: style)
+            }
         }
         let host = DockHost(
             rootView: CardRoot(
@@ -473,7 +491,7 @@ final class WidgetPanel {
             panel.orderOut(nil)
             panel.contentView = nil
         }
-        if immediately {
+        if immediately || sensitive {
             finish()
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + closeDuration + 0.02) { finish() }

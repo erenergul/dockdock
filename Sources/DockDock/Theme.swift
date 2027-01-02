@@ -14,6 +14,16 @@ extension Theme {
     var palette: [Color] {
         let values: [Int]
         switch self {
+        case .neonRain: values = [0x130d28, 0x38234d, 0xcf6cee, 0x5f286e, 0x271337, 0x100b23, 0x44e5ff]
+        case .lofiRoom: values = [0x27192f, 0x94566c, 0xf7ae69, 0x9d526c, 0x493047, 0x22172c, 0xffd18a]
+        case .deepSpace: values = [0x040722, 0x28234d, 0x927aff, 0x413384, 0x161736, 0x070924, 0x89caff]
+        case .ocean: values = [0x0a2f4c, 0x06a9c8, 0xb9fff4, 0x097da3, 0x06506a, 0x062839, 0x77ffe8]
+        case .mono: values = [0x181818, 0x828282, 0xdddddd, 0x515151, 0x2d2d2d, 0x090909, 0xffffff]
+        case .holo: values = [0x243653, 0xb33299, 0xe6abfb, 0x6949aa, 0x2e2d60, 0x153f59, 0x86f7f0]
+        case .forest: values = [0x061d24, 0x19685e, 0xf9db7f, 0x37624a, 0x194037, 0x0b2426, 0xd7fc8e]
+        case .pure: values = [0x376589, 0x9fbdcb, 0xffd4ae, 0x335b89, 0x263e51, 0x122736, 0xa3f7ff]
+        case .classic: values = [0x352d46, 0x9f86a0, 0xf9f7dc, 0x5b5872, 0x42404c, 0x24222b, 0xfdfacd]
+        case .dynamic: values = [0x1d2a45, 0x4383b3, 0xffaf76, 0x285285, 0x233761, 0x121b31, 0x88d4ff]
         case .kelp: values = [0x0d332b, 0x297d62, 0xf5d685, 0x569e72, 0x1a5943, 0x092d28, 0xb5f590]
         case .cinder: values = [0x461b12, 0xd75929, 0xffde91, 0xb14924, 0x753526, 0x2d1512, 0xffba73]
         case .eclipse: values = [0x0b092a, 0x6345b7, 0xffad74, 0x39245a, 0x282152, 0x100e23, 0xd3afff]
@@ -46,7 +56,9 @@ extension Theme {
         default: Color.white.opacity(0.13)
         }
     }
-    var design: Font.Design { self == .pixel ? .monospaced : self == .studio ? .serif : .rounded }
+    var design: Font.Design {
+        self == .pixel || self == .classic ? .monospaced : self == .studio ? .serif : .rounded
+    }
     var ink: Color { self == .frost ? palette[5] : .white }
 }
 
@@ -171,10 +183,28 @@ struct Surface: View {
     let theme: Theme
     let radius: Double
     var junction: LiquidJunction? = nil
+    var finish: ThemeFinish? = nil
+    var hoverPoint: UnitPoint = .center
+    @Environment(\.accessibilityReduceTransparency) private var solid
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: theme == .pixel ? 8 : radius, style: .continuous)
+        let shape = RoundedRectangle(
+            cornerRadius: finish?.radius ?? (theme == .pixel ? 8 : radius), style: .continuous)
         ZStack {
             switch theme {
+            case .pure:
+                Backdrop().clipShape(shape).opacity(solid ? 0 : 0.35)
+                shape.fill(Color.black.opacity(solid ? 1 : 0.22))
+            case .holo:
+                shape.fill(Color(hex: 0x15142c))
+                shape.fill(
+                    RadialGradient(
+                        colors: [.mint.opacity(0.55), .purple.opacity(0.48), .pink.opacity(0.2), .clear],
+                        center: hoverPoint, startRadius: 0, endRadius: 200))
+            case .dynamic: DynamicSurface().clipShape(shape)
+            case .classic:
+                shape.fill(Color(hex: 0x34343d))
+                shape.strokeBorder(.black, lineWidth: 4)
+                shape.inset(by: 3).strokeBorder(.white.opacity(0.82), lineWidth: 2)
             case .liquidGlass:
                 GlassPane(shape: shape)
             case .glass, .frost:
@@ -210,6 +240,12 @@ struct Surface: View {
                         endPoint: .bottomTrailing
                     ))
             }
+            if let finish {
+                shape.fill(
+                    LinearGradient(
+                        colors: [Color(hex: finish.start), Color(hex: finish.end)], startPoint: .topLeading,
+                        endPoint: .bottomTrailing))
+            }
             ZStack {
                 if theme == .pixel { shape.strokeBorder(Color(hex: 0x9071ea), lineWidth: 2) }
                 if theme == .studio { shape.strokeBorder(theme.tint.opacity(0.52), lineWidth: 2) }
@@ -220,7 +256,11 @@ struct Surface: View {
             }.mask {
                 if let junction { LiquidRimMask(junction: junction) } else { Color.white }
             }
-        }.allowsHitTesting(false)
+        }.opacity(solid ? 1 : 1 - (finish?.transparency ?? 0))
+            .shadow(
+                color: .black.opacity((finish?.shadow ?? 0) > 0 ? 0.48 : 0), radius: finish?.shadow ?? 0, y: 2
+            )
+            .allowsHitTesting(false)
     }
 }
 

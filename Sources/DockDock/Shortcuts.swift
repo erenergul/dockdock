@@ -19,6 +19,7 @@ struct DockShortcut: Equatable {
         case 1: return tr("Sonraki çalışma alanı", "Next workspace", "Siguiente espacio")
         case 20: return Widget.clipboard.title
         case 21: return Widget.windows.title
+        case 23: return DockTool.assistant.title
         case 22: return tr("Dock’ta gezin", "Navigate Dock", "Explorar el Dock")
         default: return config.spaces.first { $0.id == config.workspaceDigits[Int(id) - 1] }?.name ?? label
         }
@@ -40,6 +41,7 @@ struct DockShortcut: Equatable {
                 result.append(Self(id: UInt32(1 + n), key: digits[n - 1], label: "⌃⌥\(n)"))
             }
         }
+        if config.voiceShortcut == true { result.append(Self(id: 23, key: kVK_ANSI_A, label: "⌃⌥A")) }
         if config.keyboardNav == true { result.append(Self(id: 22, key: kVK_ANSI_D, label: "⌃⌥D")) }
         return result.map { item in
             guard let chord = config.shortcutOverrides?[item.id], chord.valid else { return item }
@@ -137,7 +139,7 @@ struct KeyChord: Codable, Equatable, Hashable {
     let key: Int
     let mask: UInt32
     static let allowed = UInt32(optionKey | controlKey | cmdKey | shiftKey)
-    static func validID(_ id: UInt32) -> Bool { (1...10).contains(id) || [20, 21, 22].contains(id) }
+    static func validID(_ id: UInt32) -> Bool { (1...10).contains(id) || [20, 21, 22, 23].contains(id) }
     static let names = [
         "A", "S", "D", "F", "H", "G", "Z", "X", "C", "V", "§", "B", "Q", "W", "E", "R", "Y", "T", "1", "2",
         "3", "4", "6", "5", "=", "9", "7", "-", "8", "0", "]", "O", "U", "[", "I", "P", "Return", "L", "J",

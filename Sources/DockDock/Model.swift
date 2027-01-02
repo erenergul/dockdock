@@ -12,8 +12,19 @@ enum Theme: String, Codable, CaseIterable {
     case glass, liquidGlass, black, aurora, blossom, pixel, studio, dusk, lagoon, coral, frost, kelp, cinder,
         eclipse,
         alpine
+    case neonRain, lofiRoom, deepSpace, ocean, mono, holo, forest, pure, classic, dynamic
     var title: String {
         switch self {
+        case .neonRain: tr("Neon Yağmur", "Neon Rain", "Lluvia neón")
+        case .lofiRoom: tr("Lo-Fi Oda", "Lo-Fi Room", "Cuarto Lo-Fi")
+        case .deepSpace: tr("Derin Uzay", "Deep Space", "Espacio")
+        case .ocean: tr("Okyanus", "Ocean", "Océano")
+        case .mono: tr("Tek Renk", "Monochrome", "Monocromo")
+        case .holo: tr("Holografik", "Holographic", "Holográfico")
+        case .forest: tr("Orman", "Forest", "Bosque")
+        case .pure: tr("Duru Cam", "Pure Glass", "Cristal puro")
+        case .classic: tr("Retro Mac", "Retro Mac", "Retro Mac")
+        case .dynamic: tr("Dinamik", "Dynamic", "Dinámico")
         case .kelp: tr("Yosun", "Kelp", "Algas")
         case .cinder: tr("Köz", "Cinder", "Brasas")
         case .eclipse: tr("Tutulma", "Eclipse", "Eclipse")
@@ -38,6 +49,7 @@ enum Widget: Hashable, Codable {
         disk, cpu, rings, network, clipboard, windows, developers, codex, antigravity, shelf, reminders,
         audio, claude, folders
     case custom(UUID)
+    case tool(DockTool)
 
     private static let builtins: [(String, Widget)] = [
         ("music", .music),
@@ -67,10 +79,12 @@ enum Widget: Hashable, Codable {
         ("claude", .claude),
         ("folders", .folders),
     ]
-    static let allCases = builtins.map { $0.1 }
+    static let allCases = builtins.map { $0.1 } + DockTool.allCases.map(Widget.tool)
 
     init?(rawValue: String) {
-        if let widget = Self.builtins.first(where: { $0.0 == rawValue })?.1 {
+        if let tool = DockTool(rawValue: rawValue) {
+            self = .tool(tool)
+        } else if let widget = Self.builtins.first(where: { $0.0 == rawValue })?.1 {
             self = widget
         } else if rawValue.hasPrefix("custom:"), let id = UUID(uuidString: String(rawValue.dropFirst(7))) {
             self = .custom(id)
@@ -80,6 +94,7 @@ enum Widget: Hashable, Codable {
     }
 
     var rawValue: String {
+        if case .tool(let tool) = self { return tool.rawValue }
         if case .custom(let id) = self { return "custom:" + id.uuidString }
         return Self.builtins.first { $0.1 == self }!.0
     }
@@ -97,6 +112,7 @@ enum Widget: Hashable, Codable {
     }
     var title: String {
         switch self {
+        case .tool(let tool): tool.title
         case .custom: tr("Özel widget", "Custom widget", "Widget personalizado")
         case .music: tr("Şimdi çalıyor", "Now playing", "En reproducción")
         case .weather: tr("Hava durumu", "Weather", "Tiempo")
@@ -128,6 +144,7 @@ enum Widget: Hashable, Codable {
     }
     var symbol: String {
         switch self {
+        case .tool(let tool): tool.symbol
         case .custom: "square.grid.2x2"
         case .music: "music.note"
         case .weather: "cloud.sun.fill"
@@ -186,6 +203,7 @@ struct Space: Codable, Identifiable, Equatable {
     var name: String
     var symbol: String
     var theme: Theme
+    var customFinish: ThemeFinish?
     var glassTransparency: Double?
     var transparency: Double {
         get { min(1, max(0, glassTransparency ?? 0.68)) }
@@ -311,6 +329,7 @@ struct Configuration: Codable, Equatable {
     var windowPreviews: Bool?
     var liveHover: Bool?
     var liveSwitcher: Bool?
+    var voiceShortcut: Bool?
     var themeMotion: Bool?
     var hideFullScreen: Bool?
     var panelStyle: PanelStyle?
@@ -381,6 +400,7 @@ struct Configuration: Codable, Equatable {
             Set(config.spaces.map(\.id)).count == config.spaces.count,
             config.spaces.allSatisfy({ space in
                 !space.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    && space.customFinish?.valid != false
                     && Set(space.pins.map(\.id)).count == space.pins.count
                     && Set(space.widgets).count == space.widgets.count
                     && space.widgets.allSatisfy { Widget.allCases.contains($0) }
